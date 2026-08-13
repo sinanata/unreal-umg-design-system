@@ -1,0 +1,57 @@
+# Unreal UMG Design System
+
+> Source-only Unreal Engine 5.8 plugin: design tokens, themed UMG widgets (prefix Ds),
+> 120 runtime-rasterized SVG icons, live dark/light theming. No content assets.
+> MIT.
+
+## Use (consumer projects)
+
+- Prefer Ds widgets over stock: UDsButton, UDsText, UDsIcon, UDsCard, UDsBadge,
+  UDsTabs (TabLabels/TabIcons/Orientation/ActiveIndex/OnTabChanged; Vertical = side nav;
+  pair with a WidgetSwitcher),
+  UDsToggle (switch), UDsCheckBox, UDsRadio (GroupName auto-unchecks peers), UDsSlider,
+  UDsRangeSlider (LowerValue/UpperValue 0..1, OnValuesChanged),
+  UDsProgressBar (BarHeight: 8=progress, 10/20/24=meters; BarFillType BottomToTop=vertical),
+  UDsTextBox, UDsTextArea (multiline, 96px floor), UDsSearchBox (HintText, OnTextChanged),
+  UDsDropdown (ComboBoxString API), UDsScrollBox (pill scrollbar; bAutoHideScrollbar
+  fades it when idle), UDsDragChip + UDsDropZone (drag & drop:
+  chip ItemId/Label/Icon/bAccented; zone OnItemDropped(Zone, ItemId, Chip) - consumer
+  reparents; custom Slate targets check FDsDragDropOp), UDsDivider,
+  UDsSpinner, UDsGalleryWidget. Designer palette category: "Design System".
+- Never hardcode colors/sizes/fonts. Tokens: const UDsTheme* T = UDsTheme::Resolve(ContextObject)
+  (never null; falls back settings default, then built-in dark CDO).
+  T->Primary.Base/.Hover/.Press/.Soft (also Secondary/Tertiary/Warning/Danger),
+  T->TextPrimary/TextSecondary/TextDisabled/TextOnAccent,
+  T->Background/Surface/SurfaceElevated/SurfaceHover/BorderColor/BorderStrong/Overlay,
+  T->RarityCommon/Rare/Epic/Legendary, T->RadiusXS..XL, T->Space1..8,
+  T->MakeFontInfo(EDsTextRole::H1..Caption).
+- Runtime theme swap: GameInstance subsystem UDsThemeSubsystem:
+  SetActiveThemePreset(EDsThemePreset::Dark|Light) or SetActiveTheme(UDsTheme* asset).
+  C++ change signal: FDsThemeEvents::OnThemeChanged (static multicast).
+- Blueprint styling of stock widgets: UDsStyleLibrary::GetResolvedTheme, MakeButtonStyle,
+  MakeTextStyle, MakeTextBoxStyle, MakeSliderStyle, MakeProgressBarStyle, MakeCardBrush.
+- Icons: by file name ("chevron_left", "sword", "settings"); UDsIconLibrary::MakeIconBrush(Name,Size,Tint),
+  GetIconNames(); property dropdown via meta GetOptions="/Script/UmgDesignSystem.DsIconLibrary.GetIconNameOptions".
+  Icons are white-fill SVGs in Resources/Icons; extra dirs via Project Settings > Plugins > UMG Design System.
+- Showcase: console command Ds.Gallery (args compose: light, a palette name like tokyo/sakura,
+  end, shot, shotquit). Includes a palette shelf: dark, light + 12 Codigrate IDE palettes.
+
+## Enum vocabulary
+
+EDsButtonVariant: Primary Secondary Tertiary Ghost Danger. EDsControlSize: Small Medium Large.
+EDsTextRole: H1 H2 H3 Body1 Body2 Caption. EDsTextTone: Default Primary Secondary Disabled
+OnAccent Success Warning Danger Info. EDsIconSize: XS SM MD LG XL XXL (12..48px).
+EDsBadgeVariant: Neutral Success Info Special Warning Danger (+ bSolid, bPill).
+EDsAccent, EDsRarity, EDsSpace, EDsRadius, EDsFontWeight, EDsThemePreset, EDsOrientation.
+
+## Hard-won rules
+
+- UE 5.8 bug: UEditableTextBox::SetWidgetStyle passes &InStyle (its argument) to Slate,
+  not &WidgetStyle. Passing a temporary style -> dangling pointer -> prepass crash next frame.
+  Store computed FEditableTextBoxStyle in a member that outlives the widget. UDsTextBox does.
+- Don't cache built Slate styles across theme changes; rebuild in an OnThemeChanged handler.
+- Pills = height/2 radius at draw time via FDsStyles::MakeRoundedBrush; no pill tokens exist.
+- White-fill SVGs only; black fills ignore tinting.
+- Local vars named "Slot" in UUserWidget code shadow a member and break the build (C4458).
+- Raw OnPaint: FSlateDrawElement::MakeBox does NOT apply the brush's TintColor; multiply
+  Brush->GetTint(InWidgetStyle) into the element tint or fills render white.

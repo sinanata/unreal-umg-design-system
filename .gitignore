@@ -1,0 +1,16 @@
+# Unreal generated folders (plugin-local)
+/Binaries/
+/Intermediate/
+
+# When the repo is cloned directly into a project's Plugins/ folder these are
+# created next to the plugin by the host project's build.
+Saved/
+DerivedDataCache/
+
+# IDE and OS noise
+.vs/
+.idea/
+.vscode/
+*.code-workspace
+Thumbs.db
+.DS_Store

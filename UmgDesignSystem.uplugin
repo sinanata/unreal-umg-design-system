@@ -1,0 +1,25 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "UMG Design System",
+	"Description": "A drop-in design system for UMG: design tokens, themed C++ widgets (buttons, toggles, sliders, cards, badges, text roles), 120 vector icons, and live dark/light theming. No content assets required - enable the plugin and drop widgets in the designer.",
+	"Category": "User Interface",
+	"CreatedBy": "Sinan Ata",
+	"CreatedByURL": "https://github.com/sinanata",
+	"DocsURL": "https://github.com/sinanata/unreal-umg-design-system",
+	"MarketplaceURL": "",
+	"SupportURL": "https://github.com/sinanata/unreal-umg-design-system/issues",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "UmgDesignSystem",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

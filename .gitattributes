@@ -1,0 +1,8 @@
+* text=auto
+*.cpp text
+*.h text
+*.cs text
+*.uplugin text
+*.svg text
+*.md text
+*.png binary
