@@ -1,0 +1,34 @@
+name: Widget, icon, or feature request
+description: Suggest a new widget, icon, token, or improvement.
+title: "[Request]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you requesting?
+      options:
+        - New widget
+        - New icon
+        - New token
+        - Improvement to an existing widget
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+      description: Describe the widget, icon, or feature and the use case it serves.
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: Proposed API (optional)
+      description: If it is a widget, sketch the class name, its `UPROPERTY` surface, and any new enum values.
+      render: cpp
+  - type: markdown
+    attributes:
+      value: |
+        New icons must arrive as white-fill SVGs with snake_case names, and new widgets must carry the `Ds` prefix, follow the theme lifecycle contract, and render in the gallery. See [CONTRIBUTING.md](https://github.com/sinanata/unreal-umg-design-system/blob/main/CONTRIBUTING.md).

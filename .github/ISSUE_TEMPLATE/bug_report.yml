@@ -1,0 +1,73 @@
+name: Bug report
+description: A widget renders or behaves incorrectly.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. If you can, reproduce it in the gallery first (press Play and type `Ds.Gallery` at the console), and attach a screenshot of the broken state next to the gallery's expected state.
+  - type: input
+    id: engine-version
+    attributes:
+      label: Unreal Engine version
+      description: Exact version, and whether it is a launcher or a source build. The plugin is built and verified against 5.8.
+      placeholder: "5.8.1 (source build)"
+    validations:
+      required: true
+  - type: dropdown
+    id: context
+    attributes:
+      label: Where does it happen?
+      options:
+        - UMG designer preview
+        - Play in Editor
+        - Standalone (-game)
+        - Packaged build
+    validations:
+      required: true
+  - type: input
+    id: widget
+    attributes:
+      label: Widget or class
+      description: Which `Ds` widget or API is affected?
+      placeholder: "UDsToggle"
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Active theme
+      description: Several bugs only appear after a runtime theme swap — say so if you switched.
+      options:
+        - Dark (built-in default)
+        - Light preset
+        - A palette from the gallery shelf
+        - A custom UDsTheme asset
+        - Appears in every theme
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw versus what you expected. A diff against the gallery's expected state helps.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Steps, the `Ds.Gallery` arguments you used, or a minimal widget snippet if the bug only appears in your own project.
+      render: cpp
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or callstack (optional)
+      description: For crashes and warnings, the relevant lines from `Saved/Logs/` or the crash callstack.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I reproduced this with `Ds.Gallery`, or attached a minimal repro.
+        - label: I attached a screenshot of the broken versus expected state.
