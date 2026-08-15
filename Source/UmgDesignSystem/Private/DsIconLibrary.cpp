@@ -2,13 +2,12 @@
 
 #include "DsIconLibrary.h"
 
+#include "DsLog.h"
 #include "Brushes/SlateImageBrush.h"
 #include "DsSettings.h"
 #include "HAL/FileManager.h"
 #include "Interfaces/IPluginManager.h"
 #include "Misc/Paths.h"
-
-DEFINE_LOG_CATEGORY_STATIC(LogDsIcons, Log, All);
 
 namespace
 {

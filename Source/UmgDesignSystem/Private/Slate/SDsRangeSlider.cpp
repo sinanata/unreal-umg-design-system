@@ -3,6 +3,8 @@
 #include "Slate/SDsRangeSlider.h"
 
 #include "DsSlateDraw.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Slate/SDsFocusRing.h"
 
 using DsSlateDraw::DrawBrush;
 
@@ -29,8 +31,10 @@ void SDsRangeSlider::SetValues(float InLower, float InUpper)
 
 FVector2D SDsRangeSlider::ComputeDesiredSize(float) const
 {
-	// Width stretches with the layout; 24px of height centers the thumbs.
-	return FVector2D(160.0f, 24.0f);
+	// Width stretches with the layout; the height leaves the thumb room for
+	// its focus ring so the ring never clips into a neighbouring row.
+	const float Height = Params.ThumbSize + (Params.Focus.Offset + Params.Focus.Width) * 2.0f;
+	return FVector2D(Params.MinWidth, Height);
 }
 
 float SDsRangeSlider::ValueToX(const FGeometry& Geometry, float Value) const
@@ -86,6 +90,19 @@ int32 SDsRangeSlider::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 		DrawBrush(OutDrawElements, LayerId + 2, ThumbGeo, ThumbBrush, InWidgetStyle, DrawEffects);
 	}
 
+	// The ring marks the thumb the arrow keys will move, not the whole track -
+	// otherwise a focused range slider gives no clue which end has the keys.
+	if (bEnabled && HasAnyUserFocus().IsSet())
+	{
+		const float ActiveX = bActiveThumbIsLower ? LowerX : UpperX;
+		const FGeometry ActiveThumbGeo = AllottedGeometry.MakeChild(
+			FVector2f(Params.ThumbSize, Params.ThumbSize),
+			FSlateLayoutTransform(FVector2f(ActiveX - Params.ThumbSize * 0.5f, ThumbY)));
+		DsFocusRing::Paint(OutDrawElements, LayerId + 3, ActiveThumbGeo, InWidgetStyle, DrawEffects,
+			Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, Params.ThumbSize * 0.5f);
+		return LayerId + 3;
+	}
+
 	return LayerId + 2;
 }
 
@@ -130,31 +147,98 @@ FReply SDsRangeSlider::OnMouseButtonUp(const FGeometry& MyGeometry, const FPoint
 	return FReply::Unhandled();
 }
 
+FReply SDsRangeSlider::OnFocusReceived(const FGeometry& MyGeometry, const FFocusEvent& InFocusEvent)
+{
+	// Arriving by tab or stick starts on the lower thumb, every time. A mouse
+	// press picks its own thumb before it moves focus here, so leave that alone.
+	if (InFocusEvent.GetCause() == EFocusCause::Navigation)
+	{
+		bActiveThumbIsLower = true;
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
+	return SLeafWidget::OnFocusReceived(MyGeometry, InFocusEvent);
+}
+
 FReply SDsRangeSlider::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
-	const float Step = 0.05f;
-	float Delta = 0.0f;
-	if (InKeyEvent.GetKey() == EKeys::Left) { Delta = -Step; }
-	else if (InKeyEvent.GetKey() == EKeys::Right) { Delta = Step; }
+	// Accept swaps thumbs. A gamepad has no Tab, and giving up/down to the
+	// slider would cost the user the only way out of the row - so the swap goes
+	// on the one button every controller, keyboard, and remote agrees on.
+	const bool bAccept = FSlateApplication::IsInitialized()
+		&& FSlateApplication::Get().GetNavigationActionFromKey(InKeyEvent) == EUINavigationAction::Accept;
+
+	if (bAccept && IsEnabled())
+	{
+		bActiveThumbIsLower = !bActiveThumbIsLower;
+		Invalidate(EInvalidateWidgetReason::Paint);
+		return FReply::Handled();
+	}
+	return SLeafWidget::OnKeyDown(MyGeometry, InKeyEvent);
+}
+
+bool SDsRangeSlider::StepActiveThumb(float Delta)
+{
+	const float Before = bActiveThumbIsLower ? LowerValue : UpperValue;
+	if (bActiveThumbIsLower)
+	{
+		LowerValue = FMath::Clamp(LowerValue + Delta, 0.0f, UpperValue);
+	}
 	else
 	{
-		return SLeafWidget::OnKeyDown(MyGeometry, InKeyEvent);
+		UpperValue = FMath::Clamp(UpperValue + Delta, LowerValue, 1.0f);
 	}
+
+	const float After = bActiveThumbIsLower ? LowerValue : UpperValue;
+	if (FMath::IsNearlyEqual(Before, After))
+	{
+		return false;
+	}
+
+	Invalidate(EInvalidateWidgetReason::Paint);
+	NotifyChanged();
+	return true;
+}
+
+FNavigationReply SDsRangeSlider::OnNavigation(const FGeometry& MyGeometry,
+	const FNavigationEvent& InNavigationEvent)
+{
+	// Value changes live here rather than in OnKeyDown, the way SSlider does it:
+	// the arrow keys and a gamepad's d-pad and stick all arrive as EUINavigation,
+	// and only the arrow keys ever arrive as a key event.
+	const float Step = 0.05f;
+	const EUINavigation Direction = InNavigationEvent.GetNavigationType();
 
 	if (IsEnabled())
 	{
-		if (bActiveThumbIsLower)
+		if (Direction == EUINavigation::Left || Direction == EUINavigation::Right)
 		{
-			LowerValue = FMath::Clamp(LowerValue + Delta, 0.0f, UpperValue);
+			// Consumed only when the thumb actually moved: a thumb parked at the
+			// end of its range hands the navigation back rather than trapping the
+			// user inside the control.
+			if (StepActiveThumb(Direction == EUINavigation::Left ? -Step : Step))
+			{
+				return FNavigationReply::Stop();
+			}
 		}
-		else
+		// A range is two sliders wearing one track, so it takes two tab stops:
+		// forward moves lower -> upper -> out, backward retraces it. Stop() keeps
+		// the focus where it is - re-focusing this widget explicitly would run
+		// OnFocusReceived again and reset the thumb we just moved to.
+		else if (Direction == EUINavigation::Next && bActiveThumbIsLower)
 		{
-			UpperValue = FMath::Clamp(UpperValue + Delta, LowerValue, 1.0f);
+			bActiveThumbIsLower = false;
+			Invalidate(EInvalidateWidgetReason::Paint);
+			return FNavigationReply::Stop();
 		}
-		Invalidate(EInvalidateWidgetReason::Paint);
-		NotifyChanged();
+		else if (Direction == EUINavigation::Previous && !bActiveThumbIsLower)
+		{
+			bActiveThumbIsLower = true;
+			Invalidate(EInvalidateWidgetReason::Paint);
+			return FNavigationReply::Stop();
+		}
 	}
-	return FReply::Handled();
+
+	return SLeafWidget::OnNavigation(MyGeometry, InNavigationEvent);
 }
 
 void SDsRangeSlider::DragThumbTo(const FGeometry& Geometry, float LocalX)

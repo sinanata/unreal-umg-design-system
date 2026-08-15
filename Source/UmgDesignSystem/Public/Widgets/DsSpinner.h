@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/CircularThrobber.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "DsSpinner.generated.h"
 
 /**
@@ -43,5 +44,5 @@ private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();
 
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

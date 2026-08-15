@@ -23,7 +23,10 @@ public class UmgDesignSystem : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"Projects", // IPluginManager - resolving the plugin's Resources/Icons directory
+			"Projects",       // IPluginManager - resolving the plugin's Resources/Icons directory
+			"Json",           // the W3C design-token pipeline (Ds.Tokens.Import / Export)
+			"JsonUtilities",
+			"ApplicationCore", // input-device detection for DsInputPrompt
 		});
 
 		// The icon set ships as loose SVG files (not UAssets) so the same artwork feeds

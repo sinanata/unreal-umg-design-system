@@ -1,58 +1,197 @@
 # Theming
 
+Every visual decision in the system is a token on `UDsTheme`. Widgets never
+carry a literal — and the style layer does not either, which is enforced by
+`Tools/lint_ds.py` rather than by good intentions.
+
+## Three tiers
+
+The split is what lets a project extend the system instead of forking it.
+
+| Tier | What it is | Where |
+| --- | --- | --- |
+| **1. Primitives** | Raw named colours as a design tool exports them (`green.500`). Nothing reads these directly. | `Primitives` map |
+| **2. Semantics** | What the design system *means*: `Primary`, `Surface`, `TextPrimary`. This is what widgets read. | Named fields |
+| **3. Components** | The numbers and colour sets that make a control a control: heights, icon sizes, button variants. | `Metrics`, `ButtonVariants`, `BadgeVariants` |
+
+Projects add their own at tier 1 and 3 without touching plugin source:
+
+```cpp
+Theme->ExtraColors.Add(TEXT("hud.threat.high"), UDsTheme::Hex(0xFF0055));
+Theme->ExtraMetrics.Add(TEXT("hud.reticle.size"), 24.0f);
+
+const FLinearColor Threat = Theme->GetColorToken(TEXT("hud.threat.high"));
+const float Reticle = Theme->GetMetricToken(TEXT("hud.reticle.size"));  // density-scaled
+```
+
+### Derived tier-3 tokens
+
+`ButtonVariants` and `BadgeVariants` are *derived* from tier 2 — a primary
+button is the `Primary` ramp plus `TextOnAccent`, a ghost button is
+`BorderColor` plus `TextPrimary`. Buttons read the registry, not the accent, so
+a raw write to a tier-2 token does not reach them on its own:
+
+```cpp
+Theme->Primary = Ramp(0xFF6B35, ...);
+Theme->RefreshDerived();          // re-derives the registries from the new tokens
+FDsThemeEvents::RequestBroadcast();
+```
+
+Presets, inheritance, details-panel edits, and `Ds.Tokens.Import` all run
+`RefreshDerived` for you. Re-deriving overwrites the built-in entries only —
+variants a project registered under its own names survive untouched — and a
+registry the theme (or an ancestor) authors is left alone entirely, which is
+what makes `RegisterButtonVariant` and a hand-edited map stick.
+
 ## The token store
 
-`UDsTheme` (a `UDataAsset`) holds every design decision. The class defaults **are** the dark palette — a project with no theme asset and no settings renders the complete dark design system, because widgets fall back to the class default object.
+### Colours
 
-### Colors
-
-| Group | Tokens | Notes |
-| --- | --- | --- |
-| Accents | `Primary`, `Secondary`, `Tertiary`, `Warning`, `Danger` | Each an `FDsAccentRamp`: `Base`, `Hover`, `Press`, `Soft` (base at 16% alpha) |
-| Text | `TextPrimary`, `TextSecondary`, `TextDisabled`, `TextOnAccent` | `TextOnAccent` is the ink used on accent fills (e.g. a primary button label) |
-| Surfaces | `Background`, `Surface`, `SurfaceElevated`, `SurfaceHover`, `BorderColor`, `BorderStrong`, `Overlay` | `Background` is the deepest tier — screens, and the recessed fill of inputs |
-| Rarity | `RarityCommon`, `RarityRare`, `RarityEpic`, `RarityLegendary` | Identical in both built-in palettes on purpose: rarity carries meaning, and meaning does not change with the lights |
+- **Accents** — `Primary`, `Secondary`, `Tertiary`, `Warning`, `Danger`. Each is
+  a ramp: `Base` / `Hover` / `Press` plus a 16%-alpha `Soft` for chips, badges,
+  and selected rows.
+- **Text** — `TextPrimary`, `TextSecondary`, `TextDisabled`, and `TextOnAccent`
+  (the ink that sits on an accent fill).
+- **Surfaces** — `Background` (deepest: screen, and the recessed fill of inputs),
+  `Surface`, `SurfaceElevated`, `SurfaceHover`, `BorderColor`, `BorderStrong`,
+  and `Overlay` for the scrim behind a modal.
+- **Focus** — `FocusRing`, deliberately separate from the accents so it stays
+  visible on every surface *and* on a filled Primary or Danger button.
+- **Controls** — `KnobFill` and `KnobRing` for the switch knob.
+- **Rarity** — `RarityCommon` / `Rare` / `Epic` / `Legendary`. Identical in the
+  built-in dark and light palettes: rarity carries meaning, and meaning does not
+  change with the lights.
 
 ### Typography
 
-`FontFamily` (soft `UFont` reference; unset = the engine's built-in Roboto composite) plus one `FDsTypeRole` (`Size`, `Weight`, `LetterSpacing`) per role:
+`FontFamily` is a composite `UFont`. Unset, the engine's Roboto composite stands
+in, which ships Light / Regular / Medium / Bold / Black — so weights work with
+no configuration. Name your own font's typeface entries after `EDsFontWeight`
+values.
 
-| Role | Size | Weight |
-| --- | --- | --- |
-| H1 | 26 | Bold |
-| H2 | 20 | Bold |
-| H3 | 16 | SemiBold |
-| Body1 | 13 | Regular |
-| Body2 | 11 | Regular |
-| Caption | 11 | Medium (+45/1000 em tracking) |
-
-Weights resolve against the font's typeface entry names (`"Light"`, `"Regular"`, `"Medium"`, `"SemiBold"`, `"Bold"`, `"Black"`). The engine's default composite has real Light/Regular/Medium/Bold/Black faces; it lacks SemiBold, so SemiBold maps to Bold there — assign a family with a real SemiBold face to get the exact ramp. A missing entry silently falls back to the font's first face, so name your typeface entries after `EDsFontWeight` values.
+Six roles — `H1`, `H2`, `H3`, `Body1`, `Body2`, `Caption` — each carrying size,
+weight, and tracking. `TextScale` multiplies all six for accessibility.
 
 ### Metrics
 
-Radii 4/6/8/12/16 (`RadiusXS`–`XL`), spacing 4/8/12/16/20/24/32 (`Space1`–`Space8`), borders 1/2 (`BorderThin`/`BorderRegular`), motion 0.12s/0.2s (`MotionFast`/`MotionMedium`). Pills have no tokens: a pill is `height / 2` computed at draw time.
+Component geometry lives in `Metrics` (`FDsMetrics`): control heights per size,
+icon sizes, text-box and text-area heights, toggle and radio geometry, tab and
+nav heights, scrollbar thickness, focus-ring width and offset, minimum touch
+target, toast and modal widths.
+
+These were literals inside the style layer in 0.1.0, which is precisely why
+density, touch targets, and a console scale were impossible.
+
+### Radii, spacing, borders, motion
+
+Radii `XS`…`XL` (4/6/8/12/16). Spacing `S1`…`S8` (4/8/12/16/20/24/32). Borders
+`BorderThin` and `BorderRegular`. Motion `MotionFast` and `MotionMedium`.
+
+Pills are **not** a token: Slate's rounded-box brush takes exact radii, so a pill
+is `Height * 0.5f` at draw time.
+
+## Density and scale
+
+```cpp
+Theme->Density = EDsDensity::Spacious;   // 0.875x / 1.0x / 1.125x
+Theme->ScaleMultiplier = 1.1f;           // on top, for per-platform tuning
+Theme->bEnforceMinTouchTarget = true;    // clamp heights up to MinTouchTarget
+```
+
+Read scaled values through the accessors — `GetControlHeight`, `GetIconSize`,
+`GetSpace`, `ScaleMetric`. Reading a field directly (`Theme.Space4`) gives the
+authored value and ignores density, which is occasionally what you want and
+usually not.
+
+Radii deliberately do not scale: a compact button should be shorter, not
+squarer.
+
+## Inheritance
+
+A theme may declare a `Parent` and override only what differs. Everything else
+is materialized from the chain, so an upstream palette change flows through
+instead of leaving a copy to drift.
+
+```cpp
+Brand->Parent = DarkPreset;
+Brand->Primary = Ramp(0xFF6B35, ...);
+Brand->MarkTokenOverridden(GET_MEMBER_NAME_CHECKED(UDsTheme, Primary));
+Brand->MaterializeFromParent();
+```
+
+In the editor this is automatic: editing a property in the details panel marks
+it overridden. **Clear Overrides** drops back to the parent wholesale, and the
+details panel says how many tokens the theme authors itself.
+
+Cycles are depth-capped rather than detected exactly — a mis-authored asset
+degrades to "ignores its parent" instead of hanging the editor.
 
 ## Authoring a theme
 
-1. Content Browser → **Miscellaneous → Data Asset → DsTheme**.
-2. In the details panel, press **Apply Dark Preset** or **Apply Light Preset** to start from a built-in palette, then edit tokens.
-3. Assign it in **Project Settings → Plugins → UMG Design System → Default Theme**.
+**Content Browser → Miscellaneous → Data Asset → DsTheme.**
 
-Editing a theme asset broadcasts a theme-change event, so open UMG designers and running PIE sessions repaint live as you drag color pickers.
+The details panel gives you four things a property grid does not:
+
+- **A contrast report** over every text-on-surface and ink-on-accent pair the
+  palette actually renders, scored against WCAG 2.1 and updated live as you drag
+  a colour.
+- **An inheritance summary** — what this theme authors versus inherits.
+- **Preset buttons** — dark, light, and both high-contrast variants.
+- **Generate Ramps From Base Colors** — set five `Base` colours, press once, and
+  hover/press/soft are derived along the curve the built-in palettes use.
+
+Assign it in **Project Settings → Plugins → UMG Design System**, or swap it at
+runtime.
 
 ## Runtime switching
 
 ```cpp
 UDsThemeSubsystem* Themes = GetGameInstance()->GetSubsystem<UDsThemeSubsystem>();
-Themes->SetActiveThemePreset(EDsThemePreset::Light);   // built-in palette, no asset needed
-Themes->SetActiveTheme(NightModeTheme);                // any UDsTheme asset
-Themes->SetActiveTheme(nullptr);                       // back to the project default
+Themes->SetActiveThemePreset(EDsThemePreset::Light);   // whole UI repaints
+Themes->SetActiveTheme(MyBrandTheme);                  // or any asset
 ```
 
-Every Ds widget subscribes to `FDsThemeEvents::OnThemeChanged` while on screen and re-resolves its full style on broadcast. Blueprints can bind the subsystem's `OnThemeChanged` event instead.
+Accessibility options layer on top as a transient child theme, so they survive a
+later palette swap instead of freezing a copy of today's colours:
 
-Resolution order (what `UDsTheme::Resolve(Context)` returns): the context's game instance subsystem active theme → the settings default theme → the dark CDO. It never returns null.
+```cpp
+Themes->SetReducedMotion(true);
+Themes->SetTextScale(1.3f);
+Themes->SetDensity(EDsDensity::Spacious);
+Themes->SetColorVision(EDsColorVision::Deuteranopia);
+```
 
-## Cooking note (custom themes only)
+For split-screen, `UDsPlayerThemeSubsystem` overrides per local player and
+resolves ahead of the game instance.
 
-`UDsSettings::DefaultTheme` is a soft reference from config, which does **not** cook the asset by itself. Reference the theme from gameplay, or add its folder to *Additional Asset Directories to Cook* / a `PrimaryAssetLabel`. If the asset is missing in a packaged build, the subsystem logs one warning at startup and the UI runs on the built-in dark palette rather than breaking. The zero-asset default flow has no cooking concerns at all.
+**Resolution order**, per widget, never null: local-player override → game
+instance's active theme → project default from settings → the `UDsTheme` CDO,
+which is the built-in dark palette.
+
+## The design-token pipeline
+
+The palette round-trips through the
+[W3C design-token format](https://tr.designtokens.org/format/), so a design tool
+and the game can share one source of truth:
+
+```
+Ds.Tokens.Export MyTheme.json     # DTCG document
+Ds.Tokens.Export MyTheme.css      # CSS custom properties
+Ds.Tokens.Import MyTheme.json
+```
+
+The same three actions are buttons on the theme asset. Import is **additive by
+key**: tokens the file contains are applied and marked overridden, tokens it
+omits are left alone — so a partial file from a designer who only changed the
+brand colour does exactly that.
+
+## Cooking
+
+`UDsTheme` is a `UPrimaryDataAsset`, so adding it to an Asset Manager primary
+asset type (or a `PrimaryAssetLabel`) is enough to cook a theme referenced only
+from project settings. If the asset is missing in a packaged build the system
+logs one clear warning and falls back to the built-in dark palette rather than
+breaking your UI.
+
+The `FontFamily` reference is soft. If your theme is only referenced from
+settings, make sure the font is cooked too.

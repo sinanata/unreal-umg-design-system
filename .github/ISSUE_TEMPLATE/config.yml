@@ -9,3 +9,6 @@ contact_links:
   - name: Contributing guide
     url: https://github.com/sinanata/unreal-umg-design-system/blob/main/CONTRIBUTING.md
     about: Ground rules, the widget lifecycle contract, the smoke tests, and the pull-request checklist.
+  - name: Roadmap
+    url: https://github.com/sinanata/unreal-umg-design-system/blob/main/ROADMAP.md
+    about: What is planned, in what order, and why. Every workstream has an ID you can reference in an issue.

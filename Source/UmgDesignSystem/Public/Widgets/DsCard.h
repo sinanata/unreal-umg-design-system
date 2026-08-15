@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/Border.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "DsCard.generated.h"
 
 /**
@@ -44,5 +45,5 @@ private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();
 
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

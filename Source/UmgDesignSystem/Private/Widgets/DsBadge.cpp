@@ -2,6 +2,7 @@
 
 #include "Widgets/DsBadge.h"
 
+#include "DsAccessibility.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
 #include "Widgets/Layout/SBorder.h"
@@ -9,11 +10,6 @@
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "UmgDesignSystem"
-
-namespace
-{
-	constexpr float BadgeHeight = 22.0f;
-}
 
 TSharedRef<SWidget> UDsBadge::RebuildWidget()
 {
@@ -28,15 +24,11 @@ TSharedRef<SWidget> UDsBadge::RebuildWidget()
 		];
 
 	MyBox = SNew(SBox)
-		.HeightOverride(BadgeHeight)
 		[
 			MyBorder.ToSharedRef()
 		];
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsBadge::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsBadge::HandleThemeChanged);
 
 	ApplyDsStyle();
 	return MyBox.ToSharedRef();
@@ -49,21 +41,32 @@ void UDsBadge::ApplyDsStyle()
 		return;
 	}
 
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 
 	FLinearColor Fill, TextColor, Outline;
-	FDsStyles::GetBadgeColors(Theme, Variant, bSolid, Fill, TextColor, Outline);
+	const FName ResolvedVariant = CustomVariant.IsNone()
+		? UDsTheme::VariantName(Variant)
+		: CustomVariant;
+	FDsStyles::GetBadgeColors(Theme, ResolvedVariant, bSolid, Fill, TextColor, Outline);
 
-	// ds-badge: radius-sm corners; ds-tag: a true pill (height / 2).
-	const float Radius = bPill ? BadgeHeight * 0.5f : Theme.RadiusSM;
+	const float Height = Theme.ScaleMetric(Theme.Metrics.BadgeHeight);
+	MyBox->SetHeightOverride(Height);
+
+	// ds-badge: radius-sm corners; ds-tag: a true pill (height / 2), computed
+	// at draw time rather than carried as a pill-radius token.
+	const float Radius = bPill ? Height * 0.5f : Theme.RadiusSM;
 	BadgeBrush = FDsStyles::MakeRoundedBrush(Fill, Radius);
 	MyBorder->SetBorderImage(&BadgeBrush);
-	MyBorder->SetPadding(FMargin(bPill ? Theme.Space3 : Theme.Space2, 0.0f));
+	MyBorder->SetPadding(FMargin(
+		bPill ? Theme.GetSpace(EDsSpace::S3) : Theme.GetSpace(EDsSpace::S2), 0.0f));
 
 	// Caption-size bold with 1px-equivalent tracking.
 	MyText->SetText(Text);
 	MyText->SetFont(Theme.MakeFontInfo(Theme.Caption.Size, EDsFontWeight::Bold, 90));
 	MyText->SetColorAndOpacity(FSlateColor(TextColor));
+
+	DsAccessibility::SetLabel(MyBox, Text);
+	DsAccessibility::SetChildrenAccessible(MyBox, false);
 }
 
 void UDsBadge::HandleThemeChanged()
@@ -86,11 +89,7 @@ void UDsBadge::ReleaseSlateResources(bool bReleaseChildren)
 	MyBox.Reset();
 	MyBorder.Reset();
 	MyText.Reset();
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 void UDsBadge::SetText(FText InText)

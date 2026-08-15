@@ -9,7 +9,15 @@
 
 class UDsTheme;
 
-/** Everything SDsToggle needs to paint a switch or a checkbox from the theme. */
+/** The focus ring's tokens, carried into raw-paint widgets. */
+struct UMGDESIGNSYSTEM_API FDsFocusRingParams
+{
+	FLinearColor Color = FLinearColor::White;
+	float Width = 2.0f;
+	float Offset = 2.0f;
+};
+
+/** Everything SDsToggle needs to paint a switch, a checkbox, or a radio. */
 struct UMGDESIGNSYSTEM_API FDsToggleStyleParams
 {
 	// Switch mode
@@ -36,6 +44,7 @@ struct UMGDESIGNSYSTEM_API FDsToggleStyleParams
 	FSlateBrush RadioDot;
 	FSlateBrush RadioDotDisabled;
 
+	// Geometry, resolved from the theme's metrics and density.
 	FVector2f SwitchSize = FVector2f(44.0f, 24.0f);
 	float KnobSize = 18.0f;
 	FVector2f CheckBoxSize = FVector2f(20.0f, 20.0f);
@@ -43,6 +52,10 @@ struct UMGDESIGNSYSTEM_API FDsToggleStyleParams
 	FVector2f RadioSize = FVector2f(20.0f, 20.0f);
 	float RadioDotSize = 8.0f;
 	float MotionFast = 0.12f;
+
+	FDsFocusRingParams Focus;
+	/** Corner radius the focus ring follows; pill for switches, radius-xs for boxes. */
+	float CheckBoxRadius = 4.0f;
 };
 
 /** Everything SDsRangeSlider needs to paint a dual-thumb slider. */
@@ -57,6 +70,9 @@ struct UMGDESIGNSYSTEM_API FDsRangeSliderStyleParams
 
 	float TrackThickness = 6.0f;
 	float ThumbSize = 18.0f;
+	float MinWidth = 160.0f;
+
+	FDsFocusRingParams Focus;
 };
 
 /** Everything UDsTabs needs to dress a segmented tab strip or a side nav. */
@@ -64,13 +80,13 @@ struct UMGDESIGNSYSTEM_API FDsTabsStyleParams
 {
 	// Horizontal strip.
 
-	/** The strip: elevated surface, hairline border, radius-md, 4px padding. */
+	/** The strip: elevated surface, hairline border, radius-md, space-1 padding. */
 	FSlateBrush ContainerBrush;
 	/** Active tab: accent fill, on-accent ink. */
 	FButtonStyle ActiveTab;
 	/** Inactive tab: transparent, secondary ink that lifts on hover. */
 	FButtonStyle InactiveTab;
-	/** Tab label: 12px bold. */
+	/** Tab label. */
 	FSlateFontInfo Font;
 
 	float TabHeight = 32.0f;
@@ -79,7 +95,7 @@ struct UMGDESIGNSYSTEM_API FDsTabsStyleParams
 
 	// Vertical strip (side nav).
 
-	/** The nav panel: surface fill, hairline border, radius-lg, 8px padding. */
+	/** The nav panel: surface fill, hairline border, radius-lg, space-2 padding. */
 	FSlateBrush NavContainerBrush;
 	/** Active item: soft accent wash, accent ink. */
 	FButtonStyle ActiveNavItem;
@@ -95,6 +111,9 @@ struct UMGDESIGNSYSTEM_API FDsTabsStyleParams
 	float NavIconSize = 18.0f;
 	float NavIconGap = 12.0f;
 	float NavItemGap = 4.0f;
+
+	FDsFocusRingParams Focus;
+	float TabRadius = 6.0f;
 };
 
 /**
@@ -102,6 +121,14 @@ struct UMGDESIGNSYSTEM_API FDsTabsStyleParams
  * stylesheet layer, expressed as C++ builders. Ds widgets consume these;
  * they are public so custom widgets (or restyled stock widgets) can share the
  * exact same look.
+ *
+ * Every geometry query takes the theme, because sizes are tokens too: control
+ * heights, icon sizes, and toggle geometry live in UDsTheme::Metrics and are
+ * scaled by density. There are no numeric literals in this layer, by rule and
+ * by lint (Tools/lint_ds.py).
+ *
+ * These builders allocate. For anything that restyles per widget, go through
+ * FDsStyleCache instead - it hands out shared, revision-keyed styles.
  */
 struct UMGDESIGNSYSTEM_API FDsStyles
 {
@@ -115,9 +142,18 @@ struct UMGDESIGNSYSTEM_API FDsStyles
 
 	// ---------- Buttons ----------
 
+	/** By registry name - the extensible path. Unknown names fall back to "primary". */
+	static FButtonStyle MakeButtonStyle(const UDsTheme& Theme, FName VariantName);
+
+	/** By built-in enum. bIconOnly routes to the "icon" / "icon.danger" variants. */
 	static FButtonStyle MakeButtonStyle(const UDsTheme& Theme, EDsButtonVariant Variant,
 		bool bIconOnly = false);
-	static float GetButtonHeight(EDsControlSize Size);           // 28 / 36 / 44
+
+	/** The registry name a button resolves to, accounting for the icon-only forms. */
+	static FName ResolveButtonVariantName(EDsButtonVariant Variant, bool bIconOnly,
+		FName CustomVariant = NAME_None);
+
+	static float GetButtonHeight(const UDsTheme& Theme, EDsControlSize Size);
 	static FMargin GetButtonContentPadding(const UDsTheme& Theme, EDsControlSize Size, bool bIconOnly);
 	static FSlateFontInfo GetButtonFont(const UDsTheme& Theme, EDsControlSize Size);
 
@@ -129,21 +165,24 @@ struct UMGDESIGNSYSTEM_API FDsStyles
 	// ---------- Icons ----------
 
 	static FLinearColor GetIconToneColor(const UDsTheme& Theme, EDsIconTone Tone);
-	static float GetIconSize(EDsIconSize Size);                  // 12/16/20/24/32/48
+	static float GetIconSize(const UDsTheme& Theme, EDsIconSize Size);
 
 	// ---------- Inputs ----------
 
 	static FEditableTextBoxStyle MakeTextBoxStyle(const UDsTheme& Theme);
-	static float GetTextBoxHeight() { return 40.0f; }
+	static float GetTextBoxHeight(const UDsTheme& Theme);
 
 	/** Multiline well: the text-box look with uniform padding and a taller floor. */
 	static FEditableTextBoxStyle MakeTextAreaStyle(const UDsTheme& Theme);
-	static float GetTextAreaMinHeight() { return 96.0f; }
+	static float GetTextAreaMinHeight(const UDsTheme& Theme);
 
 	/** Closed state wears the input well; the open menu is an elevated card. */
 	static FComboBoxStyle MakeComboBoxStyle(const UDsTheme& Theme);
 	/** Menu rows: transparent, surface-hover on hover, soft accent wash when selected. */
 	static FTableRowStyle MakeComboItemStyle(const UDsTheme& Theme);
+
+	/** List and tile rows: the combo-row look with the list's own radius. */
+	static FTableRowStyle MakeListRowStyle(const UDsTheme& Theme);
 
 	// ---------- Controls ----------
 
@@ -152,14 +191,73 @@ struct UMGDESIGNSYSTEM_API FDsStyles
 	static FDsRangeSliderStyleParams MakeRangeSliderParams(const UDsTheme& Theme);
 	static FDsTabsStyleParams MakeTabsParams(const UDsTheme& Theme);
 
-	/** 8px pill thumb in border-strong, no track, no buttons. */
+	/** A pill thumb in border-strong, no track, no buttons. */
 	static FScrollBarStyle MakeScrollBarStyle(const UDsTheme& Theme);
+
+	/** BarHeight <= 0 takes the metric. */
 	static FProgressBarStyle MakeProgressBarStyle(const UDsTheme& Theme, EDsAccent Accent,
-		float BarHeight = 8.0f, bool bVertical = false);
+		float BarHeight = -1.0f, bool bVertical = false);
+
+	/** The focus ring's tokens, ready for raw paint code. */
+	static FDsFocusRingParams MakeFocusRingParams(const UDsTheme& Theme);
 
 	// ---------- Surfaces ----------
 
 	static FSlateBrush MakeCardBrush(const UDsTheme& Theme, bool bElevated);
+
+	/** Fill for a surface tier, for panels and screens. */
+	static FLinearColor GetSurfaceColor(const UDsTheme& Theme, EDsSurfaceTier Tier);
+
+	/** The elevated card an overlay floats on: menus, tooltips, modals, toasts. */
+	static FSlateBrush MakeOverlaySurfaceBrush(const UDsTheme& Theme, float Radius);
+
+	/** The scrim painted behind a modal. */
+	static FSlateBrush MakeScrimBrush(const UDsTheme& Theme);
+
 	static void GetBadgeColors(const UDsTheme& Theme, EDsBadgeVariant Variant, bool bSolid,
 		FLinearColor& OutFill, FLinearColor& OutText, FLinearColor& OutOutline);
+
+	/** By registry name - the extensible path. */
+	static void GetBadgeColors(const UDsTheme& Theme, FName VariantName, bool bSolid,
+		FLinearColor& OutFill, FLinearColor& OutText, FLinearColor& OutOutline);
+};
+
+/**
+ * Shared, revision-keyed styles.
+ *
+ * Building an FButtonStyle means building eight brushes; doing that per widget
+ * per SynchronizeProperties, and then storing a private copy on every one of
+ * them, is how a HUD with four hundred widgets gets expensive in both time and
+ * memory. The cache hands every widget with the same (theme, variant, size)
+ * the same shared style instead.
+ *
+ * The shared reference doubles as the stable storage Slate requires: setters
+ * like SButton::SetButtonStyle retain the pointer, and a TSharedRef held by
+ * both the cache and the widget outlives any frame.
+ *
+ * Entries are dropped when FDsThemeEvents' revision moves, and validated
+ * against a weak pointer to the theme so a garbage-collected-and-reallocated
+ * theme can never be mistaken for a cache hit. Game thread only.
+ */
+class UMGDESIGNSYSTEM_API FDsStyleCache
+{
+public:
+	static TSharedRef<const FButtonStyle> GetButtonStyle(const UDsTheme& Theme, FName VariantName);
+	static TSharedRef<const FTextBlockStyle> GetTextStyle(const UDsTheme& Theme, EDsTextRole Role,
+		EDsTextTone Tone);
+	static TSharedRef<const FEditableTextBoxStyle> GetTextBoxStyle(const UDsTheme& Theme,
+		bool bMultiline);
+	static TSharedRef<const FSlateBrush> GetCardBrush(const UDsTheme& Theme, bool bElevated);
+	static TSharedRef<const FScrollBarStyle> GetScrollBarStyle(const UDsTheme& Theme);
+	static TSharedRef<const FSliderStyle> GetSliderStyle(const UDsTheme& Theme);
+
+	/** Drop everything. Called automatically when the theme revision moves. */
+	static void Flush();
+
+	/** Live entry count, for Ds.Bench and the tests. */
+	static int32 Num();
+
+	/** Hits and misses since the last ResetStats, for Ds.Bench. */
+	static void GetStats(int32& OutHits, int32& OutMisses);
+	static void ResetStats();
 };

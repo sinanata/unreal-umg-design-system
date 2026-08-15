@@ -31,7 +31,25 @@ namespace DsSlateDraw
 		const FSlateBrush& Brush, const FWidgetStyle& InWidgetStyle, ESlateDrawEffect Effects,
 		float ExtraAlpha = 1.0f)
 	{
+		const FLinearColor Tint = BrushTint(Brush, InWidgetStyle, ExtraAlpha);
+
+		// A rounded box's outline is a separate shader input that the element tint
+		// never reaches, so a cross-fade would pop the outline in at full strength
+		// on the first frame while the fill was still transparent. Fade it by hand
+		// on a local copy - draw elements read what they need out of the brush, so
+		// a stack copy is enough.
+		if (ExtraAlpha < 1.0f && Brush.OutlineSettings.Color.GetSpecifiedColor().A > 0.0f)
+		{
+			FSlateBrush Faded = Brush;
+			FLinearColor Outline = Faded.OutlineSettings.Color.GetSpecifiedColor();
+			Outline.A *= ExtraAlpha;
+			Faded.OutlineSettings.Color = FSlateColor(Outline);
+			FSlateDrawElement::MakeBox(OutDrawElements, Layer, Geo.ToPaintGeometry(),
+				&Faded, Effects, Tint);
+			return;
+		}
+
 		FSlateDrawElement::MakeBox(OutDrawElements, Layer, Geo.ToPaintGeometry(),
-			&Brush, Effects, BrushTint(Brush, InWidgetStyle, ExtraAlpha));
+			&Brush, Effects, Tint);
 	}
 }

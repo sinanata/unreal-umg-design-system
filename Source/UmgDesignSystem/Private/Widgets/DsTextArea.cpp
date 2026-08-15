@@ -2,8 +2,10 @@
 
 #include "Widgets/DsTextArea.h"
 
+#include "DsAccessibility.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
+#include "Slate/SDsFocusRing.h"
 #include "Widgets/Layout/SBox.h"
 
 #define LOCTEXT_NAMESPACE "UmgDesignSystem"
@@ -15,22 +17,35 @@ TSharedRef<SWidget> UDsTextArea::RebuildWidget()
 	ApplyDsStyle();
 	TSharedRef<SWidget> TextArea = Super::RebuildWidget();
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsTextArea::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsTextArea::HandleThemeChanged);
 
-	return SNew(SBox)
-		.MinDesiredHeight(FDsStyles::GetTextAreaMinHeight())
+	// Ring width 0: the well's own focused style is the affordance; the scope is
+	// here to take Slate's built-in focus rectangle off the inner text widget.
+	MyHeightBox = SNew(SBox)
 		.VAlign(VAlign_Fill)
 		[
-			TextArea
+			SNew(SDsFocusRing)
+			.RingWidth(0.0f)
+			[
+				TextArea
+			]
 		];
+
+	ApplyDsStyle();
+	return MyHeightBox.ToSharedRef();
 }
 
 void UDsTextArea::ApplyDsStyle()
 {
-	WidgetStyle = FDsStyles::MakeTextAreaStyle(*UDsTheme::Resolve(this));
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+	WidgetStyle = *FDsStyleCache::GetTextBoxStyle(Theme, /*bMultiline*/ true);
+
+	if (MyHeightBox.IsValid())
+	{
+		MyHeightBox->SetMinDesiredHeight(FDsStyles::GetTextAreaMinHeight(Theme));
+	}
+
+	DsAccessibility::SetLabel(GetCachedWidget(), GetHintText());
 }
 
 void UDsTextArea::HandleThemeChanged()
@@ -51,11 +66,8 @@ void UDsTextArea::SynchronizeProperties()
 void UDsTextArea::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	MyHeightBox.Reset();
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR

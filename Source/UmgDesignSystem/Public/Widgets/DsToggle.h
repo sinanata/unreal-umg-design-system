@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "DsToggle.generated.h"
 
 class SDsToggle;
@@ -25,6 +26,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
 	bool bIsChecked = false;
 
+	/**
+	 * What a screen reader announces. A bare switch has no visible label of
+	 * its own - the text beside it belongs to a sibling widget - so this is
+	 * the only place the control can say what it toggles.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System|Accessibility")
+	FText AccessibleLabel;
+
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsOnCheckStateChanged OnCheckStateChanged;
 
@@ -33,6 +42,13 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetIsChecked(bool bInIsChecked);
+
+	UFUNCTION(BlueprintCallable, Category = "Design System|Accessibility")
+	void SetAccessibleLabel(FText InLabel);
+
+	/** Move keyboard/gamepad focus to this control. */
+	UFUNCTION(BlueprintCallable, Category = "Design System")
+	void FocusToggle();
 
 	// UWidget interface
 	virtual void SynchronizeProperties() override;
@@ -58,7 +74,7 @@ private:
 	void SlateHandleToggled(bool bNewChecked);
 
 	TSharedPtr<SDsToggle> MyToggle;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };
 
 /**

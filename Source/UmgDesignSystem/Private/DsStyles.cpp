@@ -18,98 +18,59 @@ FSlateBrush FDsStyles::MakeCircleBrush(const FLinearColor& Fill, float Size)
 }
 
 // ---------------------------------------------------------------------------
-// Buttons - 5 variants, 1px border on every variant so widths stay
-// identical, radius-md corners, per-state fills.
+// Buttons - every variant is a registry entry, so a project can add a sixth
+// without editing the enum. A 1px border on every variant keeps widths
+// identical whether or not the variant draws one.
 // ---------------------------------------------------------------------------
 
-FButtonStyle FDsStyles::MakeButtonStyle(const UDsTheme& T, EDsButtonVariant Variant, bool bIconOnly)
+FName FDsStyles::ResolveButtonVariantName(EDsButtonVariant Variant, bool bIconOnly,
+	FName CustomVariant)
 {
+	if (!CustomVariant.IsNone())
+	{
+		return CustomVariant;
+	}
+	if (bIconOnly)
+	{
+		return Variant == EDsButtonVariant::Danger ? FName(TEXT("icon.danger")) : FName(TEXT("icon"));
+	}
+	return UDsTheme::VariantName(Variant);
+}
+
+FButtonStyle FDsStyles::MakeButtonStyle(const UDsTheme& T, FName VariantName)
+{
+	const FDsButtonVariantTokens& V = T.GetButtonVariant(VariantName);
 	const float R = T.RadiusMD;
 	const float BW = T.BorderThin;
-	const FLinearColor NoColor = FLinearColor::Transparent;
 
 	FButtonStyle Style;
 	Style.SetNormalPadding(FMargin(0.0f));
 	Style.SetPressedPadding(FMargin(0.0f));
 
-	// Disabled reads the same for every filled variant: surface-elev + gray text.
-	Style.SetDisabled(MakeRoundedBrush(T.SurfaceElevated, R, NoColor, BW));
-	Style.SetDisabledForeground(T.TextDisabled);
+	Style.SetNormal(MakeRoundedBrush(V.Fill, R, V.Outline, BW));
+	Style.SetHovered(MakeRoundedBrush(V.FillHover, R, V.OutlineHover, BW));
+	Style.SetPressed(MakeRoundedBrush(V.FillPress, R, V.OutlinePress, BW));
+	Style.SetDisabled(MakeRoundedBrush(V.FillDisabled, R, V.Outline, BW));
 
-	if (bIconOnly && Variant == EDsButtonVariant::Danger)
-	{
-		// ds-btn--icon-danger: soft red fill, red border, red glyph.
-		Style.SetNormal(MakeRoundedBrush(T.Danger.Soft, R, T.Danger.Base, BW));
-		Style.SetHovered(MakeRoundedBrush(T.Danger.Soft, R, T.Danger.Hover, BW));
-		Style.SetPressed(MakeRoundedBrush(T.Danger.Soft, R, T.Danger.Press, BW));
-		Style.SetNormalForeground(T.Danger.Base);
-		Style.SetHoveredForeground(T.Danger.Hover);
-		Style.SetPressedForeground(T.Danger.Press);
-		return Style;
-	}
-
-	if (bIconOnly)
-	{
-		// ds-btn--icon: neutral square chrome regardless of variant.
-		Style.SetNormal(MakeRoundedBrush(T.SurfaceElevated, R, T.BorderColor, BW));
-		Style.SetHovered(MakeRoundedBrush(T.SurfaceHover, R, T.BorderStrong, BW));
-		Style.SetPressed(MakeRoundedBrush(T.SurfaceHover, R, T.BorderStrong, BW));
-		Style.SetNormalForeground(T.TextPrimary);
-		Style.SetHoveredForeground(T.TextPrimary);
-		Style.SetPressedForeground(T.TextPrimary);
-		return Style;
-	}
-
-	switch (Variant)
-	{
-	case EDsButtonVariant::Ghost:
-		Style.SetNormal(MakeRoundedBrush(NoColor, R, T.BorderColor, BW));
-		Style.SetHovered(MakeRoundedBrush(T.SurfaceElevated, R, T.BorderStrong, BW));
-		Style.SetPressed(MakeRoundedBrush(T.Surface, R, T.BorderStrong, BW));
-		Style.SetDisabled(MakeRoundedBrush(NoColor, R, T.BorderColor, BW));
-		Style.SetNormalForeground(T.TextPrimary);
-		Style.SetHoveredForeground(T.TextPrimary);
-		Style.SetPressedForeground(T.TextPrimary);
-		break;
-
-	case EDsButtonVariant::Primary:
-	case EDsButtonVariant::Secondary:
-	case EDsButtonVariant::Tertiary:
-	case EDsButtonVariant::Danger:
-	default:
-	{
-		const FDsAccentRamp& Ramp =
-			Variant == EDsButtonVariant::Primary ? T.Primary :
-			Variant == EDsButtonVariant::Secondary ? T.Secondary :
-			Variant == EDsButtonVariant::Tertiary ? T.Tertiary : T.Danger;
-
-		// Primary green is light enough to carry dark ink; the saturated
-		// blue/purple/red fills keep text-primary.
-		const FLinearColor Ink =
-			Variant == EDsButtonVariant::Primary ? T.TextOnAccent : T.TextPrimary;
-
-		Style.SetNormal(MakeRoundedBrush(Ramp.Base, R, NoColor, BW));
-		Style.SetHovered(MakeRoundedBrush(Ramp.Hover, R, NoColor, BW));
-		Style.SetPressed(MakeRoundedBrush(Ramp.Press, R, NoColor, BW));
-		Style.SetNormalForeground(Ink);
-		Style.SetHoveredForeground(Ink);
-		Style.SetPressedForeground(Ink);
-		break;
-	}
-	}
+	// Per-state ink rides the style: FSlateColor::UseForeground() on the label
+	// and the glyph means text and icon track press / hover / disabled with no
+	// bound attributes and no per-frame work.
+	Style.SetNormalForeground(V.Ink);
+	Style.SetHoveredForeground(V.InkHover);
+	Style.SetPressedForeground(V.InkPress);
+	Style.SetDisabledForeground(V.InkDisabled);
 
 	return Style;
 }
 
-float FDsStyles::GetButtonHeight(EDsControlSize Size)
+FButtonStyle FDsStyles::MakeButtonStyle(const UDsTheme& T, EDsButtonVariant Variant, bool bIconOnly)
 {
-	switch (Size)
-	{
-	case EDsControlSize::Small: return 28.0f;
-	case EDsControlSize::Large: return 44.0f;
-	case EDsControlSize::Medium:
-	default: return 36.0f;
-	}
+	return MakeButtonStyle(T, ResolveButtonVariantName(Variant, bIconOnly));
+}
+
+float FDsStyles::GetButtonHeight(const UDsTheme& T, EDsControlSize Size)
+{
+	return T.GetControlHeight(Size);
 }
 
 FMargin FDsStyles::GetButtonContentPadding(const UDsTheme& T, EDsControlSize Size, bool bIconOnly)
@@ -120,10 +81,10 @@ FMargin FDsStyles::GetButtonContentPadding(const UDsTheme& T, EDsControlSize Siz
 	}
 	switch (Size)
 	{
-	case EDsControlSize::Small: return FMargin(T.Space3, 0.0f);
-	case EDsControlSize::Large: return FMargin(T.Space5, 0.0f);
+	case EDsControlSize::Small: return FMargin(T.GetSpace(EDsSpace::S3), 0.0f);
+	case EDsControlSize::Large: return FMargin(T.GetSpace(EDsSpace::S5), 0.0f);
 	case EDsControlSize::Medium:
-	default: return FMargin(T.Space4, 0.0f);
+	default: return FMargin(T.GetSpace(EDsSpace::S4), 0.0f);
 	}
 }
 
@@ -192,18 +153,9 @@ FLinearColor FDsStyles::GetIconToneColor(const UDsTheme& T, EDsIconTone Tone)
 	}
 }
 
-float FDsStyles::GetIconSize(EDsIconSize Size)
+float FDsStyles::GetIconSize(const UDsTheme& T, EDsIconSize Size)
 {
-	switch (Size)
-	{
-	case EDsIconSize::XS: return 12.0f;
-	case EDsIconSize::SM: return 16.0f;
-	case EDsIconSize::LG: return 24.0f;
-	case EDsIconSize::XL: return 32.0f;
-	case EDsIconSize::XXL: return 48.0f;
-	case EDsIconSize::MD:
-	default: return 20.0f;
-	}
+	return T.GetIconSize(Size);
 }
 
 // ---------------------------------------------------------------------------
@@ -219,7 +171,10 @@ FEditableTextBoxStyle FDsStyles::MakeTextBoxStyle(const UDsTheme& T)
 	FEditableTextBoxStyle Style = FEditableTextBoxStyle::GetDefault();
 	Style.SetBackgroundImageNormal(MakeRoundedBrush(T.Background, R, T.BorderColor, BW));
 	Style.SetBackgroundImageHovered(MakeRoundedBrush(T.Background, R, T.BorderStrong, BW));
-	Style.SetBackgroundImageFocused(MakeRoundedBrush(T.Surface, R, T.Primary.Base, BW));
+	// Focus lifts the well to surface and rings it - the input's own focus
+	// affordance, which is why text fields do not need SDsFocusRing.
+	Style.SetBackgroundImageFocused(MakeRoundedBrush(T.Surface, R, T.FocusRing,
+		FMath::Max(T.Metrics.FocusRingWidth, BW)));
 	Style.SetBackgroundImageReadOnly(MakeRoundedBrush(T.SurfaceElevated, R, T.BorderColor, BW));
 
 	FTextBlockStyle TextStyle = FTextBlockStyle::GetDefault();
@@ -232,18 +187,28 @@ FEditableTextBoxStyle FDsStyles::MakeTextBoxStyle(const UDsTheme& T)
 	Style.SetReadOnlyForegroundColor(T.TextDisabled);
 	Style.SetBackgroundColor(FLinearColor::White);
 
-	// Vertical padding centers body-1 text inside the 40px input well.
-	Style.SetPadding(FMargin(T.Space3, 11.0f));
+	// Vertical padding centers body-1 text inside the input well.
+	Style.SetPadding(FMargin(T.GetSpace(EDsSpace::S3), T.ScaleMetric(T.Metrics.TextBoxVerticalPadding)));
 
 	return Style;
+}
+
+float FDsStyles::GetTextBoxHeight(const UDsTheme& T)
+{
+	return T.ScaleMetric(T.Metrics.TextBoxHeight);
 }
 
 FEditableTextBoxStyle FDsStyles::MakeTextAreaStyle(const UDsTheme& T)
 {
 	// The input well with uniform space-3 padding; text flows from the top.
 	FEditableTextBoxStyle Style = MakeTextBoxStyle(T);
-	Style.SetPadding(FMargin(T.Space3));
+	Style.SetPadding(FMargin(T.GetSpace(EDsSpace::S3)));
 	return Style;
+}
+
+float FDsStyles::GetTextAreaMinHeight(const UDsTheme& T)
+{
+	return T.ScaleMetric(T.Metrics.TextAreaMinHeight);
 }
 
 FComboBoxStyle FDsStyles::MakeComboBoxStyle(const UDsTheme& T)
@@ -255,7 +220,7 @@ FComboBoxStyle FDsStyles::MakeComboBoxStyle(const UDsTheme& T)
 	FButtonStyle Field;
 	Field.SetNormal(MakeRoundedBrush(T.Background, R, T.BorderColor, BW));
 	Field.SetHovered(MakeRoundedBrush(T.Background, R, T.BorderStrong, BW));
-	Field.SetPressed(MakeRoundedBrush(T.Surface, R, T.Primary.Base, BW));
+	Field.SetPressed(MakeRoundedBrush(T.Surface, R, T.FocusRing, BW));
 	Field.SetDisabled(MakeRoundedBrush(T.SurfaceElevated, R, T.BorderColor, BW));
 	Field.SetNormalForeground(T.TextPrimary);
 	Field.SetHoveredForeground(T.TextPrimary);
@@ -266,19 +231,21 @@ FComboBoxStyle FDsStyles::MakeComboBoxStyle(const UDsTheme& T)
 
 	FComboButtonStyle ComboButton;
 	ComboButton.SetButtonStyle(Field);
-	// 16px chevron in text-secondary, tucked toward the right corner.
-	ComboButton.SetDownArrowImage(UDsIconLibrary::MakeIconBrush(TEXT("chevron_down"), 16.0f, T.TextSecondary));
-	ComboButton.SetDownArrowPadding(FMargin(T.Space2, 0.0f, 10.0f, 0.0f));
+	// A small chevron in text-secondary, tucked toward the right corner.
+	ComboButton.SetDownArrowImage(UDsIconLibrary::MakeIconBrush(TEXT("chevron_down"),
+		T.GetIconSize(EDsIconSize::SM), T.TextSecondary));
+	ComboButton.SetDownArrowPadding(FMargin(T.GetSpace(EDsSpace::S2), 0.0f,
+		T.GetSpace(EDsSpace::S3) - T.BorderRegular, 0.0f));
 	ComboButton.SetDownArrowAlignment(VAlign_Center);
 	ComboButton.SetShadowOffset(FVector2f::ZeroVector);
 	// The open menu is an elevated card: surface-elev, hairline, radius-md.
 	ComboButton.SetMenuBorderBrush(MakeRoundedBrush(T.SurfaceElevated, R, T.BorderColor, BW));
-	ComboButton.SetMenuBorderPadding(FMargin(T.Space1));
+	ComboButton.SetMenuBorderPadding(FMargin(T.GetSpace(EDsSpace::S1)));
 
 	FComboBoxStyle Style;
 	Style.SetComboButtonStyle(ComboButton);
-	Style.SetContentPadding(FMargin(T.Space3, 0.0f, 0.0f, 0.0f));
-	Style.SetMenuRowPadding(FMargin(T.Space3, 6.0f));
+	Style.SetContentPadding(FMargin(T.GetSpace(EDsSpace::S3), 0.0f, 0.0f, 0.0f));
+	Style.SetMenuRowPadding(FMargin(T.GetSpace(EDsSpace::S3), T.GetSpace(EDsSpace::S1) + T.BorderRegular));
 	return Style;
 }
 
@@ -297,7 +264,33 @@ FTableRowStyle FDsStyles::MakeComboItemStyle(const UDsTheme& T)
 	Row.SetActiveHoveredBrush(Selected);
 	Row.SetInactiveBrush(Selected);
 	Row.SetInactiveHoveredBrush(Selected);
-	Row.SetSelectorFocusedBrush(Hover);
+	Row.SetSelectorFocusedBrush(MakeRoundedBrush(FLinearColor::Transparent, T.RadiusSM,
+		T.FocusRing, T.Metrics.FocusRingWidth));
+	Row.SetTextColor(T.TextPrimary);
+	Row.SetSelectedTextColor(T.TextPrimary);
+	return Row;
+}
+
+FTableRowStyle FDsStyles::MakeListRowStyle(const UDsTheme& T)
+{
+	// List rows are taller and sit inside cards, so they take the card radius
+	// and a slightly stronger selected wash than a dropdown row.
+	const FSlateBrush None = MakeRoundedBrush(FLinearColor::Transparent, T.RadiusMD);
+	const FSlateBrush Hover = MakeRoundedBrush(T.SurfaceHover, T.RadiusMD);
+	const FSlateBrush Selected = MakeRoundedBrush(T.Primary.Soft, T.RadiusMD,
+		T.Primary.Base, T.BorderThin);
+
+	FTableRowStyle Row;
+	Row.SetEvenRowBackgroundBrush(None);
+	Row.SetOddRowBackgroundBrush(None);
+	Row.SetEvenRowBackgroundHoveredBrush(Hover);
+	Row.SetOddRowBackgroundHoveredBrush(Hover);
+	Row.SetActiveBrush(Selected);
+	Row.SetActiveHoveredBrush(Selected);
+	Row.SetInactiveBrush(Selected);
+	Row.SetInactiveHoveredBrush(Selected);
+	Row.SetSelectorFocusedBrush(MakeRoundedBrush(FLinearColor::Transparent, T.RadiusMD,
+		T.FocusRing, T.Metrics.FocusRingWidth));
 	Row.SetTextColor(T.TextPrimary);
 	Row.SetSelectedTextColor(T.TextPrimary);
 	return Row;
@@ -307,24 +300,43 @@ FTableRowStyle FDsStyles::MakeComboItemStyle(const UDsTheme& T)
 // Controls
 // ---------------------------------------------------------------------------
 
+FDsFocusRingParams FDsStyles::MakeFocusRingParams(const UDsTheme& T)
+{
+	FDsFocusRingParams P;
+	P.Color = T.FocusRing;
+	P.Width = T.Metrics.FocusRingWidth;
+	P.Offset = T.ScaleMetric(T.Metrics.FocusRingOffset);
+	return P;
+}
+
 FDsToggleStyleParams FDsStyles::MakeToggleParams(const UDsTheme& T)
 {
 	FDsToggleStyleParams P;
-	P.MotionFast = T.MotionFast;
+	P.MotionFast = T.GetMotionFast();
+	P.Focus = MakeFocusRingParams(T);
 
-	// Switch: 44x24 pill track, 18px knob.
+	const float Scale = T.GetDensityScale();
+	P.SwitchSize = T.Metrics.SwitchSize * Scale;
+	P.KnobSize = T.ScaleMetric(T.Metrics.SwitchKnobSize);
+	P.CheckBoxSize = T.Metrics.CheckBoxSize * Scale;
+	P.TickSize = T.ScaleMetric(T.Metrics.CheckTickSize);
+	P.RadioSize = T.Metrics.RadioSize * Scale;
+	P.RadioDotSize = T.ScaleMetric(T.Metrics.RadioDotSize);
+	P.CheckBoxRadius = T.RadiusXS;
+
+	// Switch: a pill track with a circular knob.
 	const float TrackR = P.SwitchSize.Y * 0.5f;
 	P.TrackOff = MakeRoundedBrush(T.SurfaceElevated, TrackR, T.BorderColor, T.BorderThin);
 	P.TrackOffHover = MakeRoundedBrush(T.SurfaceElevated, TrackR, T.BorderStrong, T.BorderThin);
 	P.TrackOn = MakeRoundedBrush(T.Primary.Base, TrackR, T.Primary.Base, T.BorderThin);
 	P.TrackDisabled = MakeRoundedBrush(T.SurfaceElevated, TrackR, T.BorderColor, T.BorderThin);
-	// Knob: literal white in both themes, plus a faint dark ring - without
-	// it the knob vanishes on the light theme's near-white off-track.
-	const FLinearColor KnobRing(0.0f, 0.0f, 0.0f, 0.15f);
-	P.Knob = MakeRoundedBrush(FLinearColor::White, P.KnobSize * 0.5f, KnobRing, 1.0f);
-	P.KnobDisabled = MakeRoundedBrush(T.TextDisabled, P.KnobSize * 0.5f, KnobRing, 1.0f);
+	// The knob keeps its own colour in both moods, plus a faint ring - without
+	// it the knob vanishes on the light theme's near-white off-track. Both are
+	// tokens so a third-party palette can move them.
+	P.Knob = MakeRoundedBrush(T.KnobFill, P.KnobSize * 0.5f, T.KnobRing, T.BorderThin);
+	P.KnobDisabled = MakeRoundedBrush(T.TextDisabled, P.KnobSize * 0.5f, T.KnobRing, T.BorderThin);
 
-	// Checkbox: 20x20, radius-xs, 2px border.
+	// Checkbox: radius-xs box with a regular-weight border.
 	P.BoxOff = MakeRoundedBrush(T.SurfaceElevated, T.RadiusXS, T.BorderColor, T.BorderRegular);
 	P.BoxOffHover = MakeRoundedBrush(T.SurfaceElevated, T.RadiusXS, T.BorderStrong, T.BorderRegular);
 	P.BoxOn = MakeRoundedBrush(T.Primary.Base, T.RadiusXS, T.Primary.Base, T.BorderRegular);
@@ -332,7 +344,7 @@ FDsToggleStyleParams FDsStyles::MakeToggleParams(const UDsTheme& T)
 	P.Tick = UDsIconLibrary::MakeIconBrush(TEXT("check"), P.TickSize, T.TextOnAccent);
 	P.TickDisabled = UDsIconLibrary::MakeIconBrush(TEXT("check"), P.TickSize, T.TextDisabled);
 
-	// Radio: 20px ring, 2px border, 8px dot.
+	// Radio: a ring with a scaling dot.
 	const float RingR = P.RadioSize.Y * 0.5f;
 	P.RingOff = MakeRoundedBrush(T.SurfaceElevated, RingR, T.BorderColor, T.BorderRegular);
 	P.RingOffHover = MakeRoundedBrush(T.SurfaceElevated, RingR, T.BorderStrong, T.BorderRegular);
@@ -346,12 +358,16 @@ FDsToggleStyleParams FDsStyles::MakeToggleParams(const UDsTheme& T)
 
 FSliderStyle FDsStyles::MakeSliderStyle(const UDsTheme& T)
 {
-	// Track 6px pill, 18px circular thumb in text-primary so it inverts
-	// cleanly between themes.
-	FSlateBrush Bar = MakeRoundedBrush(T.SurfaceElevated, 3.0f);
-	FSlateBrush BarDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f), 3.0f);
-	FSlateBrush Thumb = MakeCircleBrush(T.TextPrimary, 18.0f);
-	FSlateBrush ThumbDisabled = MakeCircleBrush(T.TextDisabled, 18.0f);
+	// Pill track, circular thumb in text-primary so it inverts cleanly
+	// between themes.
+	const float Thickness = T.ScaleMetric(T.Metrics.SliderTrackThickness);
+	const float ThumbSize = T.ScaleMetric(T.Metrics.SliderThumbSize);
+
+	FSlateBrush Bar = MakeRoundedBrush(T.SurfaceElevated, Thickness * 0.5f);
+	FSlateBrush BarDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f),
+		Thickness * 0.5f);
+	FSlateBrush Thumb = MakeCircleBrush(T.TextPrimary, ThumbSize);
+	FSlateBrush ThumbDisabled = MakeCircleBrush(T.TextDisabled, ThumbSize);
 
 	FSliderStyle Style;
 	Style.SetNormalBarImage(Bar);
@@ -360,7 +376,7 @@ FSliderStyle FDsStyles::MakeSliderStyle(const UDsTheme& T)
 	Style.SetNormalThumbImage(Thumb);
 	Style.SetHoveredThumbImage(Thumb);
 	Style.SetDisabledThumbImage(ThumbDisabled);
-	Style.SetBarThickness(6.0f);
+	Style.SetBarThickness(Thickness);
 	return Style;
 }
 
@@ -368,8 +384,14 @@ FDsRangeSliderStyleParams FDsStyles::MakeRangeSliderParams(const UDsTheme& T)
 {
 	// The single slider's geometry with two thumbs and an accent span between.
 	FDsRangeSliderStyleParams P;
+	P.TrackThickness = T.ScaleMetric(T.Metrics.SliderTrackThickness);
+	P.ThumbSize = T.ScaleMetric(T.Metrics.SliderThumbSize);
+	P.MinWidth = T.ScaleMetric(T.Metrics.SliderMinWidth);
+	P.Focus = MakeFocusRingParams(T);
+
 	P.Track = MakeRoundedBrush(T.SurfaceElevated, P.TrackThickness * 0.5f);
-	P.TrackDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f), P.TrackThickness * 0.5f);
+	P.TrackDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f),
+		P.TrackThickness * 0.5f);
 	P.Fill = MakeRoundedBrush(T.Primary.Base, P.TrackThickness * 0.5f);
 	P.FillDisabled = MakeRoundedBrush(T.TextDisabled, P.TrackThickness * 0.5f);
 	P.Thumb = MakeCircleBrush(T.TextPrimary, P.ThumbSize);
@@ -381,8 +403,13 @@ FDsTabsStyleParams FDsStyles::MakeTabsParams(const UDsTheme& T)
 {
 	FDsTabsStyleParams P;
 	P.ContainerBrush = MakeRoundedBrush(T.SurfaceElevated, T.RadiusMD, T.BorderColor, T.BorderThin);
-	// Tab labels hold at 12px regardless of the body ramp.
-	P.Font = T.MakeFontInfo(12.0f, EDsFontWeight::Bold);
+	// Tab labels hold at their own metric regardless of the body ramp.
+	P.Font = T.MakeFontInfo(T.Metrics.TabLabelSize, EDsFontWeight::Bold);
+	P.TabHeight = T.ScaleMetric(T.Metrics.TabHeight);
+	P.ContainerPadding = FMargin(T.GetSpace(EDsSpace::S1));
+	P.TabPadding = FMargin(T.GetSpace(EDsSpace::S3), 0.0f);
+	P.Focus = MakeFocusRingParams(T);
+	P.TabRadius = T.RadiusSM;
 
 	const FSlateBrush NoBrush = MakeRoundedBrush(FLinearColor::Transparent, T.RadiusSM);
 
@@ -415,6 +442,12 @@ FDsTabsStyleParams FDsStyles::MakeTabsParams(const UDsTheme& T)
 	P.NavContainerBrush = MakeRoundedBrush(T.Surface, T.RadiusLG, T.BorderColor, T.BorderThin);
 	P.NavFont = T.MakeFontInfo(EDsTextRole::Body1);
 	P.NavFontActive = T.MakeFontInfo(T.Body1.Size, EDsFontWeight::Bold);
+	P.NavItemHeight = T.ScaleMetric(T.Metrics.NavItemHeight);
+	P.NavContainerPadding = FMargin(T.GetSpace(EDsSpace::S2));
+	P.NavItemPadding = FMargin(T.GetSpace(EDsSpace::S3), 0.0f);
+	P.NavIconSize = T.ScaleMetric(T.Metrics.NavIconSize);
+	P.NavIconGap = T.ScaleMetric(T.Metrics.NavIconGap);
+	P.NavItemGap = T.ScaleMetric(T.Metrics.NavItemGap);
 
 	const FSlateBrush NavNone = MakeRoundedBrush(FLinearColor::Transparent, T.RadiusMD);
 	const FSlateBrush NavSoft = MakeRoundedBrush(T.Primary.Soft, T.RadiusMD);
@@ -446,9 +479,11 @@ FDsTabsStyleParams FDsStyles::MakeTabsParams(const UDsTheme& T)
 
 FScrollBarStyle FDsStyles::MakeScrollBarStyle(const UDsTheme& T)
 {
-	// A quiet 8px pill thumb that brightens under the cursor; the track and
-	// the arrow-button slots stay invisible.
+	// A quiet pill thumb that brightens under the cursor; the track and the
+	// arrow-button slots stay invisible.
+	const float Thickness = T.ScaleMetric(T.Metrics.ScrollBarThickness);
 	const FSlateBrush NoBrush = MakeRoundedBrush(FLinearColor::Transparent, 0.0f);
+
 	FScrollBarStyle Style;
 	Style.SetHorizontalBackgroundImage(NoBrush);
 	Style.SetVerticalBackgroundImage(NoBrush);
@@ -456,20 +491,23 @@ FScrollBarStyle FDsStyles::MakeScrollBarStyle(const UDsTheme& T)
 	Style.SetVerticalBottomSlotImage(NoBrush);
 	Style.SetHorizontalTopSlotImage(NoBrush);
 	Style.SetHorizontalBottomSlotImage(NoBrush);
-	Style.SetNormalThumbImage(MakeRoundedBrush(T.BorderStrong, 4.0f));
-	Style.SetHoveredThumbImage(MakeRoundedBrush(T.TextSecondary, 4.0f));
-	Style.SetDraggedThumbImage(MakeRoundedBrush(T.TextSecondary, 4.0f));
-	Style.SetThickness(8.0f);
+	Style.SetNormalThumbImage(MakeRoundedBrush(T.BorderStrong, Thickness * 0.5f));
+	Style.SetHoveredThumbImage(MakeRoundedBrush(T.TextSecondary, Thickness * 0.5f));
+	Style.SetDraggedThumbImage(MakeRoundedBrush(T.TextSecondary, Thickness * 0.5f));
+	Style.SetThickness(Thickness);
 	return Style;
 }
 
-FProgressBarStyle FDsStyles::MakeProgressBarStyle(const UDsTheme& T, EDsAccent Accent, float BarHeight,
-	bool bVertical)
+FProgressBarStyle FDsStyles::MakeProgressBarStyle(const UDsTheme& T, EDsAccent Accent,
+	float BarHeight, bool bVertical)
 {
-	// Pill track and fill; 8px is ds-progress, taller bars are ds-meter.
+	// Pill track and fill; the metric is ds-progress, taller bars are ds-meter.
 	// BarHeight is the bar's thickness; vertical bars swap the axes.
-	const float R = BarHeight * 0.5f;
-	const FVector2f Size = bVertical ? FVector2f(BarHeight, 32.0f) : FVector2f(32.0f, BarHeight);
+	const float Height = BarHeight > 0.0f ? BarHeight : T.ScaleMetric(T.Metrics.ProgressBarHeight);
+	const float R = Height * 0.5f;
+	const float Length = T.GetSpace(EDsSpace::S8);
+	const FVector2f Size = bVertical ? FVector2f(Height, Length) : FVector2f(Length, Height);
+
 	FProgressBarStyle Style;
 	Style.SetBackgroundImage(MakeRoundedBrush(T.SurfaceElevated, R,
 		T.BorderColor, T.BorderThin, Size));
@@ -490,40 +528,229 @@ FSlateBrush FDsStyles::MakeCardBrush(const UDsTheme& T, bool bElevated)
 		T.RadiusLG, T.BorderColor, T.BorderThin);
 }
 
+FLinearColor FDsStyles::GetSurfaceColor(const UDsTheme& T, EDsSurfaceTier Tier)
+{
+	switch (Tier)
+	{
+	case EDsSurfaceTier::Background: return T.Background;
+	case EDsSurfaceTier::Elevated: return T.SurfaceElevated;
+	case EDsSurfaceTier::Transparent: return FLinearColor::Transparent;
+	case EDsSurfaceTier::Surface:
+	default: return T.Surface;
+	}
+}
+
+FSlateBrush FDsStyles::MakeOverlaySurfaceBrush(const UDsTheme& T, float Radius)
+{
+	// Anything floating above the page sits on the elevated tier with a
+	// stronger hairline, so it reads as detached rather than inset.
+	return MakeRoundedBrush(T.SurfaceElevated, Radius, T.BorderStrong, T.BorderThin);
+}
+
+FSlateBrush FDsStyles::MakeScrimBrush(const UDsTheme& T)
+{
+	return MakeRoundedBrush(T.Overlay, 0.0f);
+}
+
+void FDsStyles::GetBadgeColors(const UDsTheme& T, FName VariantName, bool bSolid,
+	FLinearColor& OutFill, FLinearColor& OutText, FLinearColor& OutOutline)
+{
+	const FDsBadgeVariantTokens& V = T.GetBadgeVariant(VariantName);
+	OutFill = bSolid ? V.SolidFill : V.SoftFill;
+	OutText = bSolid ? V.SolidInk : V.SoftInk;
+	OutOutline = V.Outline;
+}
+
 void FDsStyles::GetBadgeColors(const UDsTheme& T, EDsBadgeVariant Variant, bool bSolid,
 	FLinearColor& OutFill, FLinearColor& OutText, FLinearColor& OutOutline)
 {
-	const FDsAccentRamp* Ramp = nullptr;
-	switch (Variant)
-	{
-	case EDsBadgeVariant::Success: Ramp = &T.Primary; break;
-	case EDsBadgeVariant::Info: Ramp = &T.Secondary; break;
-	case EDsBadgeVariant::Special: Ramp = &T.Tertiary; break;
-	case EDsBadgeVariant::Warning: Ramp = &T.Warning; break;
-	case EDsBadgeVariant::Danger: Ramp = &T.Danger; break;
-	default: break;
-	}
+	GetBadgeColors(T, UDsTheme::VariantName(Variant), bSolid, OutFill, OutText, OutOutline);
+}
 
-	if (!Ramp) // Neutral
-	{
-		OutFill = bSolid ? T.SurfaceHover : T.SurfaceElevated;
-		OutText = bSolid ? T.TextPrimary : T.TextSecondary;
-		OutOutline = T.BorderColor;
-		return;
-	}
+// ---------------------------------------------------------------------------
+// FDsStyleCache
+// ---------------------------------------------------------------------------
 
-	if (bSolid)
+namespace
+{
+	/**
+	 * One cache bucket per style type. Entries hold a weak pointer to the theme
+	 * they were built from, so a garbage-collected theme whose address gets
+	 * reused can never be mistaken for a hit.
+	 */
+	template <typename StyleType>
+	struct TDsStyleBucket
 	{
-		// Solid accent chip: accent fill, on-accent ink (ds-tag--amphibious).
-		OutFill = Ramp->Base;
-		OutText = (Variant == EDsBadgeVariant::Success) ? T.TextOnAccent : T.TextPrimary;
-		OutOutline = Ramp->Base;
-	}
-	else
+		struct FEntry
+		{
+			TWeakObjectPtr<const UDsTheme> Theme;
+			uint32 A = 0;
+			uint32 B = 0;
+			TSharedPtr<const StyleType> Style;
+		};
+
+		TMap<uint32, FEntry> Entries;
+
+		TSharedRef<const StyleType> Get(const UDsTheme& Theme, uint32 A, uint32 B,
+			TFunctionRef<StyleType()> Build, int32& Hits, int32& Misses)
+		{
+			const uint32 Key = HashCombine(HashCombine(PointerHash(&Theme), A), B);
+
+			// The full key is re-checked rather than trusted: a hash collision
+			// would otherwise hand back a style built for a different variant,
+			// and the weak pointer catches a theme that was collected and had
+			// its address reused.
+			if (const FEntry* Found = Entries.Find(Key))
+			{
+				if (Found->Style.IsValid() && Found->A == A && Found->B == B
+					&& Found->Theme.Get() == &Theme)
+				{
+					++Hits;
+					return Found->Style.ToSharedRef();
+				}
+			}
+
+			++Misses;
+			TSharedRef<const StyleType> Built = MakeShared<StyleType>(Build());
+			Entries.Add(Key, FEntry{ &Theme, A, B, Built });
+			return Built;
+		}
+
+		void Reset() { Entries.Reset(); }
+		int32 Num() const { return Entries.Num(); }
+	};
+
+	struct FDsStyleCacheState
 	{
-		// Soft badge: 16% accent fill, accent ink (ds-badge--common etc).
-		OutFill = Ramp->Soft;
-		OutText = Ramp->Base;
-		OutOutline = Ramp->Base;
+		TDsStyleBucket<FButtonStyle> Buttons;
+		TDsStyleBucket<FTextBlockStyle> Texts;
+		TDsStyleBucket<FEditableTextBoxStyle> TextBoxes;
+		TDsStyleBucket<FSlateBrush> CardBrushes;
+		TDsStyleBucket<FScrollBarStyle> ScrollBars;
+		TDsStyleBucket<FSliderStyle> Sliders;
+
+		uint32 Revision = 0;
+		int32 Hits = 0;
+		int32 Misses = 0;
+
+		void ResetAll()
+		{
+			Buttons.Reset();
+			Texts.Reset();
+			TextBoxes.Reset();
+			CardBrushes.Reset();
+			ScrollBars.Reset();
+			Sliders.Reset();
+		}
+
+		/** Drops everything when the theme revision has moved on. */
+		void SyncRevision()
+		{
+			const uint32 Current = FDsThemeEvents::GetRevision();
+			if (Current != Revision)
+			{
+				Revision = Current;
+				ResetAll();
+			}
+		}
+	};
+
+	FDsStyleCacheState& CacheState()
+	{
+		// Function-local static: the cache must outlive module teardown order
+		// questions and cost nothing until the first widget asks for a style.
+		static FDsStyleCacheState State;
+		return State;
 	}
+}
+
+TSharedRef<const FButtonStyle> FDsStyleCache::GetButtonStyle(const UDsTheme& Theme, FName VariantName)
+{
+	check(IsInGameThread());
+	FDsStyleCacheState& State = CacheState();
+	State.SyncRevision();
+	return State.Buttons.Get(Theme, GetTypeHash(VariantName), 0u,
+		[&Theme, VariantName]() { return FDsStyles::MakeButtonStyle(Theme, VariantName); },
+		State.Hits, State.Misses);
+}
+
+TSharedRef<const FTextBlockStyle> FDsStyleCache::GetTextStyle(const UDsTheme& Theme,
+	EDsTextRole Role, EDsTextTone Tone)
+{
+	check(IsInGameThread());
+	FDsStyleCacheState& State = CacheState();
+	State.SyncRevision();
+	return State.Texts.Get(Theme, static_cast<uint32>(Role), static_cast<uint32>(Tone),
+		[&Theme, Role, Tone]() { return FDsStyles::MakeTextStyle(Theme, Role, Tone); },
+		State.Hits, State.Misses);
+}
+
+TSharedRef<const FEditableTextBoxStyle> FDsStyleCache::GetTextBoxStyle(const UDsTheme& Theme,
+	bool bMultiline)
+{
+	check(IsInGameThread());
+	FDsStyleCacheState& State = CacheState();
+	State.SyncRevision();
+	return State.TextBoxes.Get(Theme, bMultiline ? 1u : 0u, 0u,
+		[&Theme, bMultiline]()
+		{
+			return bMultiline ? FDsStyles::MakeTextAreaStyle(Theme) : FDsStyles::MakeTextBoxStyle(Theme);
+		},
+		State.Hits, State.Misses);
+}
+
+TSharedRef<const FSlateBrush> FDsStyleCache::GetCardBrush(const UDsTheme& Theme, bool bElevated)
+{
+	check(IsInGameThread());
+	FDsStyleCacheState& State = CacheState();
+	State.SyncRevision();
+	return State.CardBrushes.Get(Theme, bElevated ? 1u : 0u, 0u,
+		[&Theme, bElevated]() { return FDsStyles::MakeCardBrush(Theme, bElevated); },
+		State.Hits, State.Misses);
+}
+
+TSharedRef<const FScrollBarStyle> FDsStyleCache::GetScrollBarStyle(const UDsTheme& Theme)
+{
+	check(IsInGameThread());
+	FDsStyleCacheState& State = CacheState();
+	State.SyncRevision();
+	return State.ScrollBars.Get(Theme, 0u, 0u,
+		[&Theme]() { return FDsStyles::MakeScrollBarStyle(Theme); },
+		State.Hits, State.Misses);
+}
+
+TSharedRef<const FSliderStyle> FDsStyleCache::GetSliderStyle(const UDsTheme& Theme)
+{
+	check(IsInGameThread());
+	FDsStyleCacheState& State = CacheState();
+	State.SyncRevision();
+	return State.Sliders.Get(Theme, 0u, 0u,
+		[&Theme]() { return FDsStyles::MakeSliderStyle(Theme); },
+		State.Hits, State.Misses);
+}
+
+void FDsStyleCache::Flush()
+{
+	CacheState().ResetAll();
+}
+
+int32 FDsStyleCache::Num()
+{
+	const FDsStyleCacheState& State = CacheState();
+	return State.Buttons.Num() + State.Texts.Num() + State.TextBoxes.Num()
+		+ State.CardBrushes.Num() + State.ScrollBars.Num() + State.Sliders.Num();
+}
+
+void FDsStyleCache::GetStats(int32& OutHits, int32& OutMisses)
+{
+	const FDsStyleCacheState& State = CacheState();
+	OutHits = State.Hits;
+	OutMisses = State.Misses;
+}
+
+void FDsStyleCache::ResetStats()
+{
+	FDsStyleCacheState& State = CacheState();
+	State.Hits = 0;
+	State.Misses = 0;
 }

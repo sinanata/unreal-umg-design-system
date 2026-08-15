@@ -2,6 +2,7 @@
 
 #include "Widgets/DsSpinner.h"
 
+#include "DsAccessibility.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
 
@@ -16,28 +17,27 @@ UDsSpinner::UDsSpinner()
 TSharedRef<SWidget> UDsSpinner::RebuildWidget()
 {
 	TSharedRef<SWidget> Widget = Super::RebuildWidget();
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsSpinner::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsSpinner::HandleThemeChanged);
 	return Widget;
 }
 
 void UDsSpinner::ApplyDsStyle()
 {
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 
-	float OrbitRadius = 12.0f;
-	float PieceSize = 6.0f;
-	switch (Size)
-	{
-	case EDsControlSize::Small: OrbitRadius = 7.0f; PieceSize = 4.0f; break;
-	case EDsControlSize::Large: OrbitRadius = 18.0f; PieceSize = 8.0f; break;
-	default: break;
-	}
+	// The spinner rides the icon scale: its diameter matches the icon size it
+	// would sit beside in a caption, a body row, or a heading.
+	const EDsIconSize IconScale =
+		Size == EDsControlSize::Small ? EDsIconSize::SM :
+		Size == EDsControlSize::Large ? EDsIconSize::XL : EDsIconSize::LG;
+	const float Diameter = Theme.GetIconSize(IconScale);
 
-	SetRadius(OrbitRadius);
-	SetImage(FDsStyles::MakeCircleBrush(Theme.GetAccent(Accent).Base, PieceSize));
+	SetRadius(Diameter * 0.75f);
+	SetImage(FDsStyles::MakeCircleBrush(Theme.GetAccent(Accent).Base, Diameter * 0.25f));
+
+	// A spinner says "wait", which a screen reader gets from the surrounding
+	// copy; announcing eight orbiting dots individually is pure noise.
+	DsAccessibility::SetDecorative(GetCachedWidget());
 }
 
 void UDsSpinner::HandleThemeChanged()
@@ -57,11 +57,7 @@ void UDsSpinner::SynchronizeProperties()
 void UDsSpinner::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 void UDsSpinner::SetAccent(EDsAccent InAccent)

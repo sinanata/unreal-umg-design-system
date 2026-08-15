@@ -2,7 +2,9 @@
 
 #include "Widgets/DsSlider.h"
 
+#include "DsAccessibility.h"
 #include "DsStyles.h"
+#include "Slate/SDsFocusRing.h"
 #include "DsTheme.h"
 
 #define LOCTEXT_NAMESPACE "UmgDesignSystem"
@@ -10,16 +12,29 @@
 TSharedRef<SWidget> UDsSlider::RebuildWidget()
 {
 	TSharedRef<SWidget> Widget = Super::RebuildWidget();
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsSlider::HandleThemeChanged);
-	}
-	return Widget;
+	ThemeBinding.Bind(this, &UDsSlider::HandleThemeChanged);
+
+	MyFocusRing = SNew(SDsFocusRing)
+		[
+			Widget
+		];
+
+	ApplyDsStyle();
+	return MyFocusRing.ToSharedRef();
 }
 
 void UDsSlider::ApplyDsStyle()
 {
-	SetWidgetStyle(FDsStyles::MakeSliderStyle(*UDsTheme::Resolve(this)));
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+	SetWidgetStyle(*FDsStyleCache::GetSliderStyle(Theme));
+
+	if (MyFocusRing.IsValid())
+	{
+		const FDsFocusRingParams Focus = FDsStyles::MakeFocusRingParams(Theme);
+		MyFocusRing->SetRingStyle(Focus.Color, Focus.Width, Focus.Offset, Theme.RadiusSM);
+	}
+
+	DsAccessibility::SetAuto(GetCachedWidget());
 }
 
 void UDsSlider::HandleThemeChanged()
@@ -39,11 +54,8 @@ void UDsSlider::SynchronizeProperties()
 void UDsSlider::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	MyFocusRing.Reset();
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR

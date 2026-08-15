@@ -3,6 +3,250 @@
 All notable changes to this project will be documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [0.1.1] – unreleased
+
+Built and verified against Unreal Engine 5.8.1.
+
+The release that spends the API-break budget, deliberately and in one go, so the
+token layer can settle. Most projects will not notice: the breaks are in the
+style layer, which only custom widgets and hand-styled stock widgets touch. See
+[docs/MIGRATION.md](docs/MIGRATION.md) for every one of them.
+
+### Added
+
+**Flexibility**
+
+- **Component metrics are tokens.** `FDsMetrics` on `UDsTheme` holds control
+  heights, icon sizes, input heights, toggle and radio geometry, tab and nav
+  heights, scrollbar thickness, focus-ring width and offset, minimum touch
+  target, and overlay widths. `FDsStyles` no longer contains a single numeric
+  literal, which is enforced by `Tools/lint_ds.py`.
+- **Theme inheritance.** A theme may declare a `Parent` and override only what
+  differs; everything else is materialized from the chain, so upstream palette
+  changes flow through instead of leaving a copy to drift. Cycles are
+  depth-capped rather than fatal.
+- **Three token tiers** — primitives, semantics, components — plus
+  `ExtraColors` / `ExtraMetrics` extension maps and `GetColorToken` /
+  `GetMetricToken`, so a project adds tokens without touching plugin source.
+- **Density and scale.** `EDsDensity` (Compact / Comfortable / Spacious), a
+  `ScaleMultiplier`, and `bEnforceMinTouchTarget` scale control heights,
+  spacing, and icon sizes together.
+- **Open variant registries.** `UDsTheme::ButtonVariants` and `BadgeVariants`
+  are name-addressed; a sixth variant needs no enum edit and no fork. Register
+  with `UDsStyleLibrary::RegisterButtonVariant`, use via
+  `UDsButton::CustomVariant`.
+- **W3C design-token pipeline** (`FDsTokenIO`): import and export
+  [DTCG](https://tr.designtokens.org/format/) JSON, or emit CSS custom
+  properties. Console commands `Ds.Tokens.Export` / `Ds.Tokens.Import`, and
+  buttons on the theme asset. Import is additive by key.
+- **Per-local-player themes** (`UDsPlayerThemeSubsystem`), resolved ahead of the
+  game instance — split-screen with different palettes or accessibility.
+- **Accessibility as theme switches**: reduced motion, text scale, two
+  high-contrast presets, and colour-vision remapping (Okabe–Ito) that keeps the
+  five accents separable under the common dichromacies.
+- `UDsTheme` is now a `UPrimaryDataAsset`, so the Asset Manager can cook a theme
+  referenced only from project settings.
+
+**Performance**
+
+- **`FDsStyleCache`** — shared, revision-keyed styles. 500 buttons build 5 style
+  objects between them instead of 500, and the shared reference doubles as the
+  stable storage Slate's pointer-retaining setters require. Measured numbers in
+  [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- **`FDsThemeBinding`** — the theme half of the widget lifecycle in one member.
+  Owns the subscription and caches the resolved theme against a revision
+  counter, so a no-op `SynchronizeProperties` costs an integer comparison
+  instead of a walk through `GEngine → World → GameInstance → Subsystem`.
+- **Coalesced restyles** (`FDsThemeEvents::RequestBroadcast`): many token writes
+  in one frame produce one restyle at the end of it.
+- The theme font resolves once per theme change rather than once per text widget
+  per restyle.
+- **`Ds.Bench [count]`** — times construction and restyle and reports
+  style-cache hits, misses, and live entries.
+
+**New widgets**
+
+- **Layout primitives**: `DsStack` (orientation + gap token), `DsGrid`
+  (wrapping, gutter token), `DsSpacer`, `DsSurface` (tier / radius / inset),
+  `DsScreen`.
+- **Overlays**: `DsModal` (scrim that swallows input, Escape cancels, Enter
+  confirms, focus lands on the affirmative action), `DsToast` (severity carried
+  as stripe, icon, and wording), and `UDsOverlaySubsystem` to host and time them.
+- **Virtualized lists**: `DsListView`, `DsTileView`, and `DsListRow` — the entry
+  base that handles the frame, selection, hover, and focus so a row author only
+  builds contents.
+- **Patterns promoted from the gallery**: `DsAvatar`, `DsSkeleton`,
+  `DsEmptyState`, `DsStepper`, `DsPagination`, `DsAccordion`, `DsBreadcrumb`,
+  `DsSettingRow`, `DsItemSlot`.
+- **`DsInputPrompt`** plus `FDsInputDevice`, a Slate input pre-processor that
+  tracks what the player last actually pressed — not whether a pad is attached —
+  and broadcasts only when the answer changes.
+
+**Focus and accessibility**
+
+- A **focus ring on every focusable widget**, drawn from its own `FocusRing`
+  token so it stays visible against every surface and every accent fill. Hover
+  and focus are now distinct states; `SDsToggle` previously collapsed both into
+  one visual, which left gamepad users unable to see where they were.
+- **Screen-reader labels on every widget** via `DsAccessibility`, using the
+  `SWidget` runtime path (`UWidget`'s accessibility properties are editor-only
+  and feed a private object a plugin cannot reach).
+- `UDsTheme::ContrastRatio` and `UDsStyleLibrary::PassesContrastAA`.
+
+**Editor**
+
+- **Window → Design System** — the gallery in a dock tab, no PIE required.
+- A **theme details panel** with a live WCAG contrast report over every pair the
+  palette actually renders, an inheritance summary, ramp generation from base
+  colours, and token import/export.
+
+**Engineering**
+
+- Split into three modules: `UmgDesignSystem` (runtime),
+  `UmgDesignSystemEditor`, and the optional `UmgDesignSystemCommonUI`, which
+  compiles to nothing when CommonUI is absent and never becomes a dependency.
+- **20 headless automation tests** covering the resolve chain, inheritance,
+  presets, density, reduced motion, WCAG contrast on every shipped preset,
+  colour vision, the accessibility layer, font fallback, token extensions, the
+  style cache, the icon registry, the design-token round trip, and a
+  reflection-driven sweep that constructs, restyles, theme-swaps, and tears down
+  every widget in the plugin.
+- **`Tools/lint_ds.py`** enforces the system's own rules on its own source;
+  `Tools/validate_svg.py` checks the icon set; `Tools/gen_widget_docs.py`
+  generates `docs/WIDGETS.md` and CI fails if it drifts;
+  `Tools/compare_screenshots.py` gives the gallery a golden-image regression.
+- CI: a tier-1 workflow that needs no engine, a tier-2 workflow for build and
+  tests against 5.8, and a release workflow that reads its notes from this file.
+- `"EngineVersion": "5.8.0"` in the descriptor, which was previously absent — so
+  nothing could warn about a mismatch.
+- New docs: `ACCESSIBILITY.md`, `PERFORMANCE.md`, `LOCALIZATION.md`,
+  `MIGRATION.md`, `NOTES.md`, and `ROADMAP.md`.
+- One new icon: `minus`, for `DsStepper`.
+
+### Changed
+
+- `FDsStyles` geometry functions take the theme: `GetButtonHeight(Theme, Size)`,
+  `GetIconSize(Theme, Size)`, `GetTextBoxHeight(Theme)`,
+  `GetTextAreaMinHeight(Theme)`. Sizes are tokens now, so they need to know
+  which theme.
+- `UDsProgressBar::BarHeight` and `UDsDivider::Thickness` default to `0`,
+  meaning "take the theme's value".
+- `UDsTabs` builds its tabs from `SDsButton` rather than `SButton`, so a tab
+  strip — often the first thing a gamepad lands on — gets a focus ring.
+- The switch knob's fill and ring are tokens (`KnobFill`, `KnobRing`) rather
+  than literals in the style layer.
+- README trimmed to a scan; the engineering notes moved to `docs/NOTES.md`,
+  where they read as depth rather than length.
+
+### Fixed
+
+- **A gamepad did nothing until you clicked with a mouse.** A UMG widget added
+  to the viewport does not take focus - the viewport keeps it and `SViewport`
+  swallows navigation as game input - so every control on the screen sat there
+  inert. `Ds.Gallery` now hands focus to the first control on open, through the
+  input mode: setting focus directly is not enough, because `SetInputMode`
+  applies its own focus later in the frame and takes it straight back. The new
+  `DsFocus` header does this for any screen.
+- **Directional navigation could not reach past the fold.** Slate searches the
+  hit-test grid, the grid only holds what was painted, and a scroll box culls
+  everything past its edges - so pressing down at the last control on screen
+  found nothing, and the box could not scroll to reveal more because focus
+  could not move. `SDsScrollBox` now answers up and down over its own content:
+  nearest by geometry while it can see where it is, tree order across the fold,
+  scrolling each destination into view. Sections with nothing focusable in them
+  contribute no candidates and are skipped without ending the chain. Measured
+  on the gallery: down walks from the header to the last section and up walks
+  back, with no dead ends.
+- **A focusable scroll region trapped navigation.** With focus on the box
+  itself, Slate looked for something below a rect covering the whole page. The
+  region now steps into its content, and `FocusMode` (default `Auto`) makes it
+  a stop only when nothing inside it can take focus - the rule that gets a wall
+  of text scrolled by a stick without adding a stop that shows nothing.
+- **The range slider's second thumb was unreachable with a gamepad.** Tab
+  reached it; a controller has no Tab, and giving up/down to the slider would
+  cost the only way out of the row. **Accept** now swaps the active thumb where
+  it stands, on every device.
+- **Drag and drop was mouse-only.** A controller cannot drag, so `FDsDragCarry`
+  adds the accessible equivalent: Accept lifts a chip, any direction moves
+  between drop zones - which join the navigation chain only while something is
+  in hand, because the chips live *inside* the zones and no directional search
+  will land on its own parent - and Accept puts it down. Back cancels. The same
+  `OnItemDropped` fires, so a project that handled a mouse drop already handles
+  this.
+- **Two focus rings, on different curves.** Slate paints a focus rectangle of
+  its own from `SWidget::Paint` on every focusable widget - `FAppStyle`'s
+  `"FocusRectangle"`, the editor's blue at the editor's corner radius - and it
+  landed *inside* the Ds ring on a curve that did not match, which is the
+  stepped, notched corners a focused button showed. Every Ds control now answers
+  `OnQueryShowFocus` with `false`; stock-Slate controls get the same by sitting
+  inside an `SDsFocusRing`, which draws no ring of its own when `RingWidth` is 0.
+  The dropdown gained a real ring in the process - its closed field had no
+  focused state at all.
+- **The focus ring sat flush against the control.** `Offset` reads as the gap
+  between the control and the ring, the way `outline-offset` does and the way
+  `SDsRangeSlider::ComputeDesiredSize` already reserved room for, but the ring
+  box grew by the offset alone - so the stroke consumed the gap and the corner
+  arcs fought the control's own. It now grows by gap + stroke and stays
+  concentric.
+- **The focus chain looked like it stopped at the last visible control.**
+  Slate's `ScrollWhenFocusChanges` defaults to `NoScroll`, so tabbing past the
+  bottom of a page moved focus onward while the page stayed put - reported as
+  the chain breaking at the gallery's text area, which is simply the last
+  control above the fold. `UDsScrollBox` now scrolls the focused widget into
+  view, with a space-4 margin, animated unless the theme asks for reduced motion.
+- **Scroll regions could not be reached without a mouse.** `SScrollBox` is never
+  focusable unless something calls `SetIsFocusable`, so a scroll area whose
+  content held nothing focusable - a wall of text, a log - was unreachable by
+  keyboard or gamepad. `UDsScrollBox` is focusable by default (`bIsFocusable`)
+  and wears a focus ring while the region itself holds focus.
+- **The range slider always focused its upper thumb.** It now starts on the
+  lower one, and tab moves lower -> upper -> out, because a range is two sliders
+  wearing one track. The nudge moved from `OnKeyDown` to `OnNavigation`, which
+  is where `SSlider` does it and what makes a gamepad's d-pad and stick work as
+  well as the arrow keys; navigation is consumed only when the value actually
+  moves, so a thumb parked at its limit lets the user navigate out.
+- **The focus ring painted a solid block over the control it marked.** The tint
+  handed to `FSlateDrawElement::MakeBox` *is* a rounded box's fill — the outline
+  is a separate shader input taken from the brush — and `DsFocusRing::Paint`
+  passed the ring colour as that tint. Every focused toggle, checkbox, radio,
+  slider, range slider, tab, and button wore an opaque focus-coloured rectangle
+  instead of a ring around it. The fill is now transparent (Slate only culls a
+  transparent tint when the outline is transparent too) and the widget style's
+  opacity is folded into the outline, so a fading control fades its ring.
+- **A theme's colours never reached buttons or badges.** `ButtonVariants` and
+  `BadgeVariants` are derived from the accent, surface, and text tokens, but
+  nothing re-derived them after a token write: `RefreshDerived` only ran when a
+  registry was *empty*. A palette swap therefore repainted every card, label,
+  and input while every button kept the colours of the preset it started from —
+  visible on the gallery's palette shelf, on a details-panel edit, on
+  `Ds.Tokens.Import` (whose comment already claimed the re-seed), and on a child
+  theme that overrides an accent. `RefreshDerived` now re-derives both
+  registries, overwriting the built-in entries in place and leaving both a
+  project's own variant names and a registry the theme (or an ancestor) authors
+  untouched.
+- **Accent-filled controls could land on an unreadable ink.** Which of
+  `TextOnAccent` / `TextPrimary` reads on a saturated fill is a property of the
+  palette; the built-ins are hand-paired and all clear 3:1, but an imported
+  palette makes no such promise — one of the gallery's own showcase palettes put
+  a 1.6:1 label on its secondary button. The seeded variants now fall back to
+  the other ink token when the preferred one fails the WCAG floor for UI text.
+  A no-op on all four built-in presets, which is asserted by a test.
+- **A toggle's cross-fade popped its outline in at full strength.** The element
+  tint never reaches a rounded box's outline, so the accent-coloured edge of a
+  switch track or checkbox arrived on the first frame of an animation that was
+  still fading the fill in. `DsSlateDraw::DrawBrush` now fades the outline with
+  it.
+- **Dropdown text was unreadable on light palettes.** `UComboBoxString` fixes
+  its `ForegroundColor` at construction and `UseForeground()` therefore
+  inherited the viewport's default mid-grey — which happens to read on dark and
+  fails WCAG badly on white. `DsDropdown` now wraps the combo in a
+  foreground-propagating border it updates on every restyle.
+- **`DsSearchBox` wrote through a dangling slot pointer.** Exposed
+  `SHorizontalBox::FSlot*` members survived `ReleaseSlateResources`, so the next
+  `SynchronizeProperties` wrote into a destroyed panel — a fatal *"The FChildren
+  is destroyed"*. Found by the new `ConstructAll` test on its first run; the
+  lint rule that prevents a repeat came from the same afternoon.
+
 ## [0.1.0] – 2026-08-13
 
 Initial release, built and verified against Unreal Engine 5.8.1.

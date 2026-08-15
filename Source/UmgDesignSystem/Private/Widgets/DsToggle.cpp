@@ -4,7 +4,9 @@
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/PanelWidget.h"
+#include "DsAccessibility.h"
 #include "DsStyles.h"
+#include "Framework/Application/SlateApplication.h"
 #include "DsTheme.h"
 #include "Slate/SDsToggle.h"
 
@@ -17,10 +19,7 @@ TSharedRef<SWidget> UDsToggleBase::RebuildWidget()
 		.IsChecked(bIsChecked)
 		.OnToggled(BIND_UOBJECT_DELEGATE(FOnDsToggleChanged, SlateHandleToggled));
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsToggleBase::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsToggleBase::HandleThemeChanged);
 
 	ApplyDsStyle();
 	return MyToggle.ToSharedRef();
@@ -37,8 +36,9 @@ void UDsToggleBase::ApplyDsStyle()
 	{
 		return;
 	}
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 	MyToggle->SetStyleParams(FDsStyles::MakeToggleParams(Theme));
+	DsAccessibility::SetLabel(MyToggle, AccessibleLabel);
 }
 
 void UDsToggleBase::HandleThemeChanged()
@@ -79,10 +79,20 @@ void UDsToggleBase::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
 	MyToggle.Reset();
-	if (ThemeChangedHandle.IsValid())
+	ThemeBinding.Unbind();
+}
+
+void UDsToggleBase::SetAccessibleLabel(FText InLabel)
+{
+	AccessibleLabel = InLabel;
+	ApplyDsStyle();
+}
+
+void UDsToggleBase::FocusToggle()
+{
+	if (MyToggle.IsValid() && FSlateApplication::IsInitialized())
 	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
+		FSlateApplication::Get().SetKeyboardFocus(MyToggle, EFocusCause::SetDirectly);
 	}
 }
 

@@ -15,16 +15,13 @@ UDsText::UDsText()
 TSharedRef<SWidget> UDsText::RebuildWidget()
 {
 	TSharedRef<SWidget> Widget = Super::RebuildWidget();
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsText::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsText::HandleThemeChanged);
 	return Widget;
 }
 
 void UDsText::ApplyDsStyle()
 {
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 	SetFont(Theme.MakeFontInfo(Role));
 	SetColorAndOpacity(FSlateColor(FDsStyles::GetTextToneColor(Theme, Role, Tone)));
 }
@@ -46,11 +43,7 @@ void UDsText::SynchronizeProperties()
 void UDsText::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 void UDsText::SetRole(EDsTextRole InRole)
@@ -62,6 +55,13 @@ void UDsText::SetRole(EDsTextRole InRole)
 void UDsText::SetTone(EDsTextTone InTone)
 {
 	Tone = InTone;
+	ApplyDsStyle();
+}
+
+void UDsText::SetRoleAndText(EDsTextRole InRole, FText InText)
+{
+	Role = InRole;
+	SetText(InText);
 	ApplyDsStyle();
 }
 

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DsThemeBinding.h"
 #include "Components/ContentWidget.h"
 #include "Components/Widget.h"
 #include "Fonts/SlateFontInfo.h"
@@ -49,6 +50,57 @@ private:
 	FText GhostLabel;
 	bool bGhostHasIcon = false;
 	TSharedPtr<SWidget> Decorator;
+};
+
+/**
+ * Drag and drop for a controller, which cannot drag anything.
+ *
+ * A pointer drag is one continuous gesture; a gamepad has no such thing, so the
+ * accessible equivalent is a carry: Accept on a chip picks it up, the d-pad
+ * moves between drop zones - which only join the navigation chain while
+ * something is in hand, so the route to them is the shortest one that exists -
+ * and Accept again puts it down. Back cancels, and so does the chip going away
+ * underneath us.
+ *
+ * The same events fire as a mouse drop, so a project that handled
+ * OnItemDropped already handles this.
+ *
+ * One carry at a time, for one local player: this is a UI gesture, not game
+ * state, and two controllers dragging different chips into the same zone is a
+ * problem no shipping game has yet asked for.
+ */
+struct UMGDESIGNSYSTEM_API FDsDragCarry
+{
+	/** The chip in hand, or null. */
+	static UDsDragChip* Get();
+	static bool IsCarrying() { return Get() != nullptr; }
+
+	/** Pick a chip up. Replaces anything already in hand. */
+	static void Begin(UDsDragChip* Chip);
+
+	/** Put the carried chip down on a zone, firing that zone's drop events. */
+	static void DropOn(UDsDropZone* Zone);
+
+	/** Put it back where it came from. */
+	static void Cancel();
+
+	/** Fires whenever the carry starts or ends, so zones can restyle. */
+	static FSimpleMulticastDelegate OnChanged;
+
+	/** Live zones, so a carry knows where it is allowed to go. */
+	static void RegisterZone(UDsDropZone* Zone);
+	static void UnregisterZone(UDsDropZone* Zone);
+
+	/**
+	 * The zone a direction should move to while carrying, or null when there
+	 * are none. Ordered by position, wrapping - with the usual two zones that
+	 * makes any direction flip between them.
+	 *
+	 * Carrying takes navigation over because the chips live *inside* the zones:
+	 * from a lifted chip the zone that holds it is an ancestor, and no amount
+	 * of geometry will make a directional search land on your own parent.
+	 */
+	static TSharedPtr<SWidget> NextZoneWidget(const SWidget* From, EUINavigation Direction);
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDsDragChipEvent, UDsDragChip*, Chip);
@@ -103,6 +155,12 @@ public:
 	/** Called by the drag operation when the drag ends, however it ends. */
 	void HandleDragEnded();
 
+	/** Dim while this chip is out - in a pointer's ghost or in a controller's hand. */
+	void SetLiftedVisual(bool bLifted);
+
+	/** Focus this chip, so a drop can leave the user holding what they moved. */
+	void FocusChip();
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 
@@ -115,7 +173,7 @@ private:
 	FSlateBrush IconBrush;
 
 	TSharedPtr<SDsDragChipSlate> MyChip;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDsDropZoneEvent,
@@ -150,6 +208,9 @@ public:
 	/** Called by the Slate zone when a Ds drag is dropped on it. */
 	void HandleDropped(const FDsDragDropOp& Operation);
 
+	/** The same delivery, from a controller's carry rather than a pointer drag. */
+	void HandleDropped(FName ItemId, UDsDragChip* Chip);
+
 protected:
 	// UPanelWidget interface
 	virtual void OnSlotAdded(UPanelSlot* InSlot) override;
@@ -167,5 +228,5 @@ private:
 	FSlateBrush ZoneDragOverBrush;
 
 	TSharedPtr<SDsDropZoneSlate> MyZone;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

@@ -4,6 +4,7 @@
 
 #include "DsSlateDraw.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Slate/SDsFocusRing.h"
 
 using DsSlateDraw::DrawBrush;
 
@@ -55,7 +56,10 @@ int32 SDsToggle::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 {
 	const bool bEnabled = ShouldBeEnabled(bParentEnabled);
 	const ESlateDrawEffect DrawEffects = bEnabled ? ESlateDrawEffect::None : ESlateDrawEffect::DisabledEffect;
-	const bool bHighlightBorder = bEnabled && (IsHovered() || HasAnyUserFocus().IsSet());
+	// Hover and focus are different states with different audiences: hover
+	// brightens the border for a pointer, focus draws a ring for a controller.
+	const bool bHighlightBorder = bEnabled && IsHovered();
+	const bool bFocused = bEnabled && HasAnyUserFocus().IsSet();
 	const float T = CurrentT;
 
 	if (Mode == EDsToggleMode::Switch)
@@ -86,6 +90,12 @@ int32 SDsToggle::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 		DrawBrush(OutDrawElements, LayerId + 2, KnobGeo,
 			bEnabled ? Params.Knob : Params.KnobDisabled, InWidgetStyle, DrawEffects);
 
+		if (bFocused)
+		{
+			DsFocusRing::Paint(OutDrawElements, LayerId + 3, TrackGeo, InWidgetStyle, DrawEffects,
+				Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, TrackSize.Y * 0.5f);
+			return LayerId + 3;
+		}
 		return LayerId + 2;
 	}
 
@@ -114,6 +124,12 @@ int32 SDsToggle::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 				bEnabled ? Params.RadioDot : Params.RadioDotDisabled, InWidgetStyle, DrawEffects, T);
 		}
 
+		if (bFocused)
+		{
+			DsFocusRing::Paint(OutDrawElements, LayerId + 2, RingGeo, InWidgetStyle, DrawEffects,
+				Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, RingSize.Y * 0.5f);
+			return LayerId + 2;
+		}
 		return LayerId + 1;
 	}
 
@@ -143,6 +159,12 @@ int32 SDsToggle::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 			bEnabled ? Params.Tick : Params.TickDisabled, InWidgetStyle, DrawEffects, T);
 	}
 
+	if (bFocused)
+	{
+		DsFocusRing::Paint(OutDrawElements, LayerId + 3, BoxGeo, InWidgetStyle, DrawEffects,
+			Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, Params.CheckBoxRadius);
+		return LayerId + 3;
+	}
 	return LayerId + 2;
 }
 
@@ -208,6 +230,16 @@ void SDsToggle::AnimateTo(float InTarget)
 
 EActiveTimerReturnType SDsToggle::TickAnim(double, float InDeltaTime)
 {
+	// Reduced motion sets MotionFast to zero; snap rather than run a
+	// zero-length interpolation forever.
+	if (Params.MotionFast <= 0.0f)
+	{
+		CurrentT = TargetT;
+		Invalidate(EInvalidateWidgetReason::Paint);
+		AnimTimer.Reset();
+		return EActiveTimerReturnType::Stop;
+	}
+
 	const float Duration = FMath::Max(Params.MotionFast, KINDA_SMALL_NUMBER);
 	CurrentT = FMath::FInterpConstantTo(CurrentT, TargetT, InDeltaTime, 1.0f / Duration);
 	Invalidate(EInvalidateWidgetReason::Paint);

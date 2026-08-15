@@ -1,0 +1,37 @@
+name: New icon
+description: Propose an addition to the 120-icon set. One SVG file is a whole contribution.
+labels: ["icons", "good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Icons live in `Resources/Icons/` as **white-fill** SVGs with snake_case names.
+        White fill is load-bearing: it multiplies cleanly with any theme tint, and a
+        black-fill icon renders black no matter what tone you set.
+        `Tools/validate_svg.py` checks the rules; CI runs it on every PR.
+  - type: input
+    id: name
+    attributes:
+      label: Icon name
+      description: snake_case, no extension, consistent with the existing set.
+      placeholder: "shield_broken"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What is it for?
+      description: The UI situation that needs it. The set is deliberately finite.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Ground rules
+      options:
+        - label: White fill only (`fill="#FFFFFF"` or `fill="white"`), no strokes-only artwork
+          required: true
+        - label: Has a `viewBox`, square, no width/height attributes forcing a size
+          required: true
+        - label: I am able to license it MIT along with the rest of the set
+          required: true

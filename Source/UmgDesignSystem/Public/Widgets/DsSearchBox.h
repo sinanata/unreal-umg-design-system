@@ -3,11 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DsThemeBinding.h"
 #include "Components/Widget.h"
 #include "Styling/SlateTypes.h"
+#include "Widgets/SBoxPanel.h"
 #include "DsSearchBox.generated.h"
 
 class SBorder;
+class SBox;
 class SEditableTextBox;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDsSearchTextEvent, const FText&, Text);
@@ -64,8 +67,16 @@ private:
 	FEditableTextBoxStyle FieldStyle;
 	FButtonStyle ClearButtonStyle;
 
+	/** Inner padding, resolved from the spacing scale on every restyle. */
+	FMargin FieldPadding;
+
 	TSharedPtr<SBorder> MyWell;
+	TSharedPtr<SBox> MyHeightBox;
 	TSharedPtr<SEditableTextBox> MyField;
+
+	/** Slot padding follows the spacing scale, so it is pushed on restyle. */
+	SHorizontalBox::FSlot* GlassSlot = nullptr;
+	SHorizontalBox::FSlot* ClearSlot = nullptr;
 	FText CurrentText;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

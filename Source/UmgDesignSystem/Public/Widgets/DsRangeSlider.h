@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
 #include "DsStyles.h"
+#include "DsThemeBinding.h"
 #include "DsRangeSlider.generated.h"
 
 class SDsRangeSlider;
@@ -52,5 +53,5 @@ private:
 	void HandleThemeChanged();
 
 	TSharedPtr<SDsRangeSlider> MyRangeSlider;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

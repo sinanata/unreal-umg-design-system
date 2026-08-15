@@ -2,6 +2,7 @@
 
 #include "Widgets/DsIcon.h"
 
+#include "DsAccessibility.h"
 #include "DsIconLibrary.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
@@ -12,10 +13,7 @@
 TSharedRef<SWidget> UDsIcon::RebuildWidget()
 {
 	MyImage = SNew(SImage);
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsIcon::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsIcon::HandleThemeChanged);
 	ApplyDsStyle();
 	return MyImage.ToSharedRef();
 }
@@ -27,12 +25,27 @@ void UDsIcon::ApplyDsStyle()
 		return;
 	}
 
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
-	const float Pixels = CustomSize > 0.0f ? CustomSize : FDsStyles::GetIconSize(Size);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+	// A custom size is still a token in spirit: it scales with density, so a
+	// hand-tuned glyph does not stay 12px on a 10-foot screen.
+	const float Pixels = CustomSize > 0.0f
+		? Theme.ScaleMetric(CustomSize)
+		: Theme.GetIconSize(Size);
 
 	IconBrush = UDsIconLibrary::MakeIconBrush(Icon, Pixels);
 	MyImage->SetImage(&IconBrush);
 	MyImage->SetColorAndOpacity(FDsStyles::GetIconToneColor(Theme, Tone));
+
+	// An icon is decoration unless it is the only thing carrying the meaning,
+	// in which case the author says so by filling in a label.
+	if (AccessibleLabel.IsEmpty())
+	{
+		DsAccessibility::SetDecorative(MyImage);
+	}
+	else
+	{
+		DsAccessibility::SetLabel(MyImage, AccessibleLabel);
+	}
 }
 
 void UDsIcon::HandleThemeChanged()
@@ -53,11 +66,7 @@ void UDsIcon::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
 	MyImage.Reset();
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 void UDsIcon::SetIcon(FName InIcon)
@@ -75,6 +84,12 @@ void UDsIcon::SetIconSize(EDsIconSize InSize)
 void UDsIcon::SetTone(EDsIconTone InTone)
 {
 	Tone = InTone;
+	ApplyDsStyle();
+}
+
+void UDsIcon::SetAccessibleLabel(FText InLabel)
+{
+	AccessibleLabel = InLabel;
 	ApplyDsStyle();
 }
 

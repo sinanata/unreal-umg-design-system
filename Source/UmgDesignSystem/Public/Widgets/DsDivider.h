@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "Styling/SlateBrush.h"
 #include "DsDivider.generated.h"
 
@@ -24,10 +25,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
 	EDsOrientation Orientation = EDsOrientation::Horizontal;
 
-	/** Line thickness in px. */
+	/** Line thickness in px. Zero takes the theme's hairline (BorderThin). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System",
-		meta = (ClampMin = "1"))
-	float Thickness = 1.0f;
+		meta = (ClampMin = "0"))
+	float Thickness = 0.0f;
 
 	// UWidget interface
 	virtual void SynchronizeProperties() override;
@@ -47,5 +48,5 @@ private:
 	FSlateBrush LineBrush;
 	TSharedPtr<SBox> MyBox;
 	TSharedPtr<SImage> MyImage;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

@@ -4,7 +4,13 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
+#include "DsFocus.h"
+#include "DsInputDevice.h"
+#include "DsLog.h"
+#include "DsStyles.h"
+#include "DsTheme.h"
 #include "DsThemeSubsystem.h"
+#include "DsTokenIO.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -14,13 +20,32 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "TimerManager.h"
+#include "Widgets/DsButton.h"
 #include "Widgets/DsGalleryWidget.h"
 #include "Widgets/SWindow.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogUmgDesignSystem, Log, All);
+// Defined here, declared in DsLog.h - that header explains why they are not
+// DEFINE_LOG_CATEGORY_STATIC in each file.
+DEFINE_LOG_CATEGORY(LogUmgDesignSystem);
+DEFINE_LOG_CATEGORY(LogDsTheme);
+DEFINE_LOG_CATEGORY(LogDsIcons);
+DEFINE_LOG_CATEGORY(LogDsTokens);
 
 class FUmgDesignSystemModule : public IModuleInterface
 {
+public:
+	virtual void StartupModule() override
+	{
+		// One Slate pre-processor for the whole system, so DsInputPrompt can
+		// follow the player without every prompt watching input itself.
+		FDsInputDevice::Register();
+	}
+
+	virtual void ShutdownModule() override
+	{
+		FDsInputDevice::Unregister();
+		FDsStyleCache::Flush();
+	}
 };
 
 IMPLEMENT_MODULE(FUmgDesignSystemModule, UmgDesignSystem)
@@ -173,8 +198,24 @@ namespace
 		{
 			State.bHadMouseCursor = PC->bShowMouseCursor;
 			PC->SetShowMouseCursor(true);
+			// Focus has to be handed to a real control, and it has to be handed
+			// over through the input mode. Without a widget to focus,
+			// SetInputMode parks focus on the viewport, SViewport swallows
+			// navigation as game input, and the gallery is inert until a mouse
+			// click moves focus into it. Setting focus directly is not enough
+			// either: the input mode applies its own focus later in the frame
+			// and would take it straight back.
+			const TSharedRef<SWidget> Root = Widget->TakeWidget();
+			const TSharedPtr<SWidget> FirstControl = DsFocus::FindFirstControl(Root);
+			if (!FirstControl.IsValid())
+			{
+				UE_LOG(LogUmgDesignSystem, Warning,
+					TEXT("Ds.Gallery found no focusable control to open on."));
+			}
+
 			FInputModeGameAndUI InputMode;
 			InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+			InputMode.SetWidgetToFocus(FirstControl.IsValid() ? FirstControl : Root);
 			PC->SetInputMode(InputMode);
 		}
 		GOpenGalleries.Add(WorldKey, State);
@@ -229,4 +270,132 @@ namespace
 		TEXT("Ds.Gallery"),
 		TEXT("Toggle the UMG Design System gallery: every widget, every variant, plus a live dark/light switch."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&ToggleGallery));
+
+
+	// -----------------------------------------------------------------------
+	// Ds.Tokens.Export / Ds.Tokens.Import - the W3C design-token pipeline.
+	// -----------------------------------------------------------------------
+
+	void ExportTokens(const TArray<FString>& Args, UWorld* World)
+	{
+		if (Args.Num() < 1)
+		{
+			UE_LOG(LogUmgDesignSystem, Warning,
+				TEXT("Usage: Ds.Tokens.Export <path.json|path.css>"));
+			return;
+		}
+
+		const UDsTheme* Theme = UDsTheme::Resolve(World);
+		FDsTokenIO::ExportToFile(*Theme, FPaths::ConvertRelativePathToFull(Args[0]));
+	}
+
+	void ImportTokens(const TArray<FString>& Args, UWorld* World)
+	{
+		if (Args.Num() < 1)
+		{
+			UE_LOG(LogUmgDesignSystem, Warning, TEXT("Usage: Ds.Tokens.Import <path.json>"));
+			return;
+		}
+
+		UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+		UDsThemeSubsystem* Themes = GameInstance
+			? GameInstance->GetSubsystem<UDsThemeSubsystem>()
+			: nullptr;
+		if (!Themes)
+		{
+			UE_LOG(LogUmgDesignSystem, Warning,
+				TEXT("Ds.Tokens.Import needs a running game world; use the theme asset's ")
+				TEXT("details panel in the editor instead."));
+			return;
+		}
+
+		// Import onto a transient child of whatever is active, so the command
+		// never edits an asset on disk and can be undone by swapping back.
+		UDsTheme* Target = NewObject<UDsTheme>(GameInstance, NAME_None, RF_Transient);
+		Target->Parent = const_cast<UDsTheme*>(UDsTheme::Resolve(World));
+		Target->MaterializeFromParent();
+
+		TArray<FString> Problems;
+		if (FDsTokenIO::ImportFromFile(*Target, FPaths::ConvertRelativePathToFull(Args[0]), Problems))
+		{
+			Themes->SetActiveTheme(Target);
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GDsTokensExportCommand(
+		TEXT("Ds.Tokens.Export"),
+		TEXT("Write the active theme as W3C design tokens (.json) or CSS custom properties (.css)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&ExportTokens));
+
+	FAutoConsoleCommandWithWorldAndArgs GDsTokensImportCommand(
+		TEXT("Ds.Tokens.Import"),
+		TEXT("Apply a W3C design-token document onto a transient copy of the active theme."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&ImportTokens));
+
+	// -----------------------------------------------------------------------
+	// Ds.Bench - makes the performance claims falsifiable.
+	// -----------------------------------------------------------------------
+
+	void RunBenchmark(const TArray<FString>& Args, UWorld* World)
+	{
+		const int32 Count = Args.Num() > 0 ? FMath::Max(FCString::Atoi(*Args[0]), 1) : 500;
+
+		UWidgetTree* Tree = NewObject<UWidgetTree>(GetTransientPackage());
+		Tree->AddToRoot();
+
+		const UDsTheme* Theme = UDsTheme::Resolve(World);
+		FDsStyleCache::Flush();
+		FDsStyleCache::ResetStats();
+
+		// 1) Construction: build N buttons and take their Slate widgets.
+		TArray<UDsButton*> Buttons;
+		Buttons.Reserve(Count);
+		const double ConstructStart = FPlatformTime::Seconds();
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			UDsButton* Button = Tree->ConstructWidget<UDsButton>(UDsButton::StaticClass());
+			Button->Variant = static_cast<EDsButtonVariant>(Index % 5);
+			Button->Size = static_cast<EDsControlSize>(Index % 3);
+			Button->SetText(FText::AsNumber(Index));
+			Button->TakeWidget();
+			Buttons.Add(Button);
+		}
+		const double ConstructMs = (FPlatformTime::Seconds() - ConstructStart) * 1000.0;
+
+		int32 HitsAfterConstruct = 0, MissesAfterConstruct = 0;
+		FDsStyleCache::GetStats(HitsAfterConstruct, MissesAfterConstruct);
+
+		// 2) Restyle: the cost a theme swap pays, per widget on screen.
+		const double RestyleStart = FPlatformTime::Seconds();
+		FDsThemeEvents::Broadcast();
+		const double RestyleMs = (FPlatformTime::Seconds() - RestyleStart) * 1000.0;
+
+		int32 Hits = 0, Misses = 0;
+		FDsStyleCache::GetStats(Hits, Misses);
+
+		UE_LOG(LogUmgDesignSystem, Display, TEXT("Ds.Bench (%d widgets, theme '%s')"),
+			Count, *GetNameSafe(Theme));
+		UE_LOG(LogUmgDesignSystem, Display,
+			TEXT("  construct   %8.2f ms total   %6.4f ms/widget"), ConstructMs, ConstructMs / Count);
+		UE_LOG(LogUmgDesignSystem, Display,
+			TEXT("  restyle     %8.2f ms total   %6.4f ms/widget"), RestyleMs, RestyleMs / Count);
+		UE_LOG(LogUmgDesignSystem, Display,
+			TEXT("  style cache %d live entries, %d hits / %d misses (%.1f%% hit rate)"),
+			FDsStyleCache::Num(), Hits, Misses,
+			(Hits + Misses) > 0 ? 100.0f * Hits / (Hits + Misses) : 0.0f);
+		UE_LOG(LogUmgDesignSystem, Display,
+			TEXT("  a shared style is built once per (theme, variant); %d widgets needed %d builds."),
+			Count, MissesAfterConstruct);
+
+		for (UDsButton* Button : Buttons)
+		{
+			Button->ReleaseSlateResources(true);
+		}
+		Tree->RemoveFromRoot();
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GDsBenchCommand(
+		TEXT("Ds.Bench"),
+		TEXT("Time construction and restyle for N Ds widgets (default 500) and report style-cache stats."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RunBenchmark));
 }

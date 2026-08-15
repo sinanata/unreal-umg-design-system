@@ -2,35 +2,53 @@
 
 #include "Widgets/DsTextBox.h"
 
+#include "DsAccessibility.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
+#include "Slate/SDsFocusRing.h"
 #include "Widgets/Layout/SBox.h"
 
 #define LOCTEXT_NAMESPACE "UmgDesignSystem"
 
 TSharedRef<SWidget> UDsTextBox::RebuildWidget()
 {
-	// The 40px input height comes from a wrapper so it holds regardless of
-	// font metrics; the editable box itself stretches to fill it.
+	// The input height comes from a wrapper so it holds regardless of font
+	// metrics; the editable box itself stretches to fill it.
 	TSharedRef<SWidget> TextBox = Super::RebuildWidget();
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsTextBox::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsTextBox::HandleThemeChanged);
 
-	return SNew(SBox)
-		.HeightOverride(FDsStyles::GetTextBoxHeight())
+	// The input's own focus affordance is its style - the well lifts to surface
+	// and picks up the focus-ring colour - so the scope draws no ring of its
+	// own and is here only to take Slate's built-in rectangle off the inner
+	// editable text.
+	MyHeightBox = SNew(SBox)
 		.VAlign(VAlign_Fill)
 		[
-			TextBox
+			SNew(SDsFocusRing)
+			.RingWidth(0.0f)
+			[
+				TextBox
+			]
 		];
+
+	ApplyDsStyle();
+	return MyHeightBox.ToSharedRef();
 }
 
 void UDsTextBox::ApplyDsStyle()
 {
-	StyleStorage = FDsStyles::MakeTextBoxStyle(*UDsTheme::Resolve(this));
-	SetWidgetStyle(StyleStorage);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+
+	StyleRef = FDsStyleCache::GetTextBoxStyle(Theme, /*bMultiline*/ false);
+	SetWidgetStyle(*StyleRef);
+
+	if (MyHeightBox.IsValid())
+	{
+		MyHeightBox->SetHeightOverride(FDsStyles::GetTextBoxHeight(Theme));
+	}
+
+	DsAccessibility::SetLabel(GetCachedWidget(), GetHintText());
 }
 
 void UDsTextBox::HandleThemeChanged()
@@ -50,11 +68,10 @@ void UDsTextBox::SynchronizeProperties()
 void UDsTextBox::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	MyHeightBox.Reset();
+	// After the Slate widgets, which hold the raw pointer into it.
+	StyleRef.Reset();
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR

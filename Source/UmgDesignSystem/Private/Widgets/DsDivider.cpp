@@ -3,6 +3,7 @@
 #include "Widgets/DsDivider.h"
 
 #include "Brushes/SlateColorBrush.h"
+#include "DsAccessibility.h"
 #include "DsTheme.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
@@ -21,10 +22,7 @@ TSharedRef<SWidget> UDsDivider::RebuildWidget()
 			MyImage.ToSharedRef()
 		];
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsDivider::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsDivider::HandleThemeChanged);
 
 	ApplyDsStyle();
 	return MyBox.ToSharedRef();
@@ -37,19 +35,25 @@ void UDsDivider::ApplyDsStyle()
 		return;
 	}
 
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 	MyImage->SetColorAndOpacity(Theme.BorderColor);
+
+	// Zero means "the theme's hairline", which is what a divider almost always
+	// wants; an explicit value is for the rare heavier rule.
+	const float Line = Thickness > 0.0f ? Thickness : Theme.BorderThin;
 
 	if (Orientation == EDsOrientation::Horizontal)
 	{
-		MyBox->SetHeightOverride(Thickness);
+		MyBox->SetHeightOverride(Line);
 		MyBox->SetWidthOverride(FOptionalSize());
 	}
 	else
 	{
-		MyBox->SetWidthOverride(Thickness);
+		MyBox->SetWidthOverride(Line);
 		MyBox->SetHeightOverride(FOptionalSize());
 	}
+
+	DsAccessibility::SetDecorative(MyBox);
 }
 
 void UDsDivider::HandleThemeChanged()
@@ -71,11 +75,7 @@ void UDsDivider::ReleaseSlateResources(bool bReleaseChildren)
 	Super::ReleaseSlateResources(bReleaseChildren);
 	MyBox.Reset();
 	MyImage.Reset();
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR

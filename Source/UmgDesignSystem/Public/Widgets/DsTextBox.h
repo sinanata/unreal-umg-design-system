@@ -3,7 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DsThemeBinding.h"
 #include "Components/EditableTextBox.h"
+
+class SBox;
 #include "DsTextBox.generated.h"
 
 /**
@@ -38,9 +41,16 @@ private:
 	 * SetWidgetStyle points the live SEditableTextBox at its ARGUMENT
 	 * (&InStyle, not &WidgetStyle - UE 5.8, EditableTextBox.cpp:397), so
 	 * passing a temporary leaves Slate reading a dead stack value on the
-	 * next prepass. Keeping the style in a member outlives that pointer.
+	 * next prepass.
+	 *
+	 * Holding the cache's shared style satisfies that: the address handed to
+	 * Slate belongs to an object this widget keeps alive, and every text box
+	 * in the project shares the one instance.
 	 */
-	FEditableTextBoxStyle StyleStorage;
+	TSharedPtr<const FEditableTextBoxStyle> StyleRef;
 
-	FDelegateHandle ThemeChangedHandle;
+	/** Wrapper that holds the input height; updated when density changes. */
+	TSharedPtr<SBox> MyHeightBox;
+
+	FDsThemeBinding ThemeBinding;
 };

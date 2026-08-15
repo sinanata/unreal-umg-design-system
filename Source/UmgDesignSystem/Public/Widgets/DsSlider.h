@@ -3,7 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DsThemeBinding.h"
 #include "Components/Slider.h"
+
+class SDsFocusRing;
 #include "DsSlider.generated.h"
 
 /**
@@ -32,5 +35,12 @@ private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();
 
-	FDelegateHandle ThemeChangedHandle;
+	/**
+	 * SSlider takes keyboard focus but draws nothing to say so. Wrapping is
+	 * the only way to add a ring without forking the stock widget, and the
+	 * ring reserves no layout space so the slider keeps its footprint.
+	 */
+	TSharedPtr<SDsFocusRing> MyFocusRing;
+
+	FDsThemeBinding ThemeBinding;
 };

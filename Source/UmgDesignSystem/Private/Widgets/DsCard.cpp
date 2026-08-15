@@ -10,24 +10,25 @@
 UDsCard::UDsCard()
 {
 	// Comfortable default padding (space-4). A class default, so designers can
-	// still edit Padding per instance without the theme stomping it.
-	SetPadding(FMargin(16.0f));
+	// still edit Padding per instance without the theme stomping it. The CDO
+	// supplies the value because a constructor has no world to resolve a theme
+	// through - and spacing is identical across the built-in palettes anyway.
+	SetPadding(FMargin(GetDefault<UDsTheme>()->Space4));
 }
 
 TSharedRef<SWidget> UDsCard::RebuildWidget()
 {
 	TSharedRef<SWidget> Widget = Super::RebuildWidget();
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsCard::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsCard::HandleThemeChanged);
 	return Widget;
 }
 
 void UDsCard::ApplyDsStyle()
 {
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
-	SetBrush(FDsStyles::MakeCardBrush(Theme, bElevated));
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+	// UBorder copies the brush into its own member, so reading the shared one
+	// from the cache costs nothing and couples no lifetimes.
+	SetBrush(*FDsStyleCache::GetCardBrush(Theme, bElevated));
 }
 
 void UDsCard::HandleThemeChanged()
@@ -47,11 +48,7 @@ void UDsCard::SynchronizeProperties()
 void UDsCard::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 void UDsCard::SetElevated(bool bInElevated)

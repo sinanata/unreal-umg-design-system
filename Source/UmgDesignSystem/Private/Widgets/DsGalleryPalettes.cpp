@@ -131,4 +131,10 @@ void DsGalleryPalettes::ApplyToTheme(const FDsGalleryPalette& P, UDsTheme& Theme
 	Theme.Danger = RampFrom(Srgb(P.Error));
 
 	Theme.Overlay = FLinearColor(0.0f, 0.0f, 0.0f, P.bLight ? 0.5f : 0.6f);
+
+	// Buttons and badges read the variant registries, which are derived from the
+	// tokens written above rather than from the accents at style time. Without
+	// this the whole palette would land except on the controls it matters most
+	// on, which is exactly what shipped.
+	Theme.RefreshDerived();
 }

@@ -2,10 +2,11 @@
 
 #include "Widgets/DsTabs.h"
 
+#include "DsAccessibility.h"
 #include "DsIconLibrary.h"
 #include "DsTheme.h"
 #include "Widgets/Images/SImage.h"
-#include "Widgets/Input/SButton.h"
+#include "Slate/SDsButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -17,10 +18,7 @@ TSharedRef<SWidget> UDsTabs::RebuildWidget()
 {
 	ApplyDsStyle();
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsTabs::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsTabs::HandleThemeChanged);
 
 	SAssignNew(ContainerBorder, SBorder)
 		[
@@ -33,7 +31,7 @@ TSharedRef<SWidget> UDsTabs::RebuildWidget()
 
 void UDsTabs::ApplyDsStyle()
 {
-	Params = FDsStyles::MakeTabsParams(*UDsTheme::Resolve(this));
+	Params = FDsStyles::MakeTabsParams(ThemeBinding.Resolve(this));
 	if (TabsHost.IsValid())
 	{
 		RefreshTabStates();
@@ -67,7 +65,7 @@ void UDsTabs::RebuildTabs()
 		}
 	}
 
-	auto MakeTabButton = [this, bVertical](int32 Index, TSharedPtr<SButton>& OutButton, TSharedPtr<STextBlock>& OutText)
+	auto MakeTabButton = [this, bVertical](int32 Index, TSharedPtr<SDsButton>& OutButton, TSharedPtr<STextBlock>& OutText)
 	{
 		const bool bHasIcon = TabIcons.IsValidIndex(Index) && !TabIcons[Index].IsNone();
 		TSharedRef<SHorizontalBox> Content = SNew(SHorizontalBox);
@@ -92,7 +90,7 @@ void UDsTabs::RebuildTabs()
 				.ColorAndOpacity(FSlateColor::UseForeground())
 			];
 
-		return SAssignNew(OutButton, SButton)
+		return SAssignNew(OutButton, SDsButton)
 			.ContentPadding(bVertical ? Params.NavItemPadding : Params.TabPadding)
 			.HAlign(bVertical ? HAlign_Left : HAlign_Center)
 			.VAlign(VAlign_Center)
@@ -111,7 +109,7 @@ void UDsTabs::RebuildTabs()
 		TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
 		for (int32 Index = 0; Index < TabLabels.Num(); ++Index)
 		{
-			TSharedPtr<SButton> Button;
+			TSharedPtr<SDsButton> Button;
 			TSharedPtr<STextBlock> Text;
 			const bool bLast = Index == TabLabels.Num() - 1;
 			Column->AddSlot()
@@ -135,7 +133,7 @@ void UDsTabs::RebuildTabs()
 		TSharedRef<SHorizontalBox> Strip = SNew(SHorizontalBox);
 		for (int32 Index = 0; Index < TabLabels.Num(); ++Index)
 		{
-			TSharedPtr<SButton> Button;
+			TSharedPtr<SDsButton> Button;
 			TSharedPtr<STextBlock> Text;
 			Strip->AddSlot()
 				.FillWidth(1.0f)
@@ -166,6 +164,13 @@ void UDsTabs::RefreshTabStates()
 			TabButtons[Index]->SetButtonStyle(bVertical
 				? (bActive ? &Params.ActiveNavItem : &Params.InactiveNavItem)
 				: (bActive ? &Params.ActiveTab : &Params.InactiveTab));
+			TabButtons[Index]->SetFocusRingParams(Params.Focus, Params.TabRadius);
+			// Tabs do not take the press-scale bounce: a strip of them jumping
+			// around reads as noise rather than feedback.
+			TabButtons[Index]->SetPressScale(1.0f);
+			DsAccessibility::SetLabel(TabButtons[Index], TabLabels.IsValidIndex(Index)
+				? TabLabels[Index] : FText::GetEmpty());
+			DsAccessibility::SetChildrenAccessible(TabButtons[Index], false);
 		}
 		if (TabTexts[Index].IsValid())
 		{
@@ -223,11 +228,7 @@ void UDsTabs::ReleaseSlateResources(bool bReleaseChildren)
 	TabsHost.Reset();
 	TabButtons.Reset();
 	TabTexts.Reset();
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR

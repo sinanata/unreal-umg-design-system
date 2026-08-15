@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ProgressBar.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "DsProgressBar.generated.h"
 
 /**
@@ -24,10 +25,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
 	EDsAccent Accent = EDsAccent::Primary;
 
-	/** Bar thickness in px: 8 is ds-progress, 10/20/24 are the ds-meter sizes. */
+	/**
+	 * Bar thickness in px. Zero takes the theme metric (ds-progress); larger
+	 * values are the ds-meter sizes for game bars.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System",
-		meta = (ClampMin = "2", ClampMax = "64"))
-	float BarHeight = 8.0f;
+		meta = (ClampMin = "0", ClampMax = "64"))
+	float BarHeight = 0.0f;
 
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetAccent(EDsAccent InAccent);
@@ -50,5 +54,5 @@ private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();
 
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

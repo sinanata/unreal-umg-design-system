@@ -9,10 +9,7 @@
 
 TSharedRef<SWidget> UDsRangeSlider::RebuildWidget()
 {
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsRangeSlider::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsRangeSlider::HandleThemeChanged);
 
 	MyRangeSlider = SNew(SDsRangeSlider)
 		.LowerValue(LowerValue)
@@ -32,7 +29,7 @@ void UDsRangeSlider::ApplyDsStyle()
 {
 	if (MyRangeSlider.IsValid())
 	{
-		MyRangeSlider->SetStyleParams(FDsStyles::MakeRangeSliderParams(*UDsTheme::Resolve(this)));
+		MyRangeSlider->SetStyleParams(FDsStyles::MakeRangeSliderParams(ThemeBinding.Resolve(this)));
 	}
 }
 
@@ -65,11 +62,7 @@ void UDsRangeSlider::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
 	MyRangeSlider.Reset();
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR

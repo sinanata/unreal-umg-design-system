@@ -3,7 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DsThemeBinding.h"
 #include "Components/ComboBoxString.h"
+
+class SBorder;
+class SBox;
 #include "DsDropdown.generated.h"
 
 /**
@@ -35,5 +39,22 @@ private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();
 
-	FDelegateHandle ThemeChangedHandle;
+	/** Wrapper that holds the field height; updated when density changes. */
+	TSharedPtr<SBox> MyHeightBox;
+
+	/**
+	 * Supplies the inherited foreground the combo's text resolves against.
+	 * UComboBoxString fixes its ForegroundColor at construction, so this is the
+	 * only way the selected value can follow a runtime theme swap.
+	 */
+	TSharedPtr<SBorder> MyForegroundHost;
+
+	/**
+	 * The closed field has no focused state of its own - the style's pressed
+	 * brush only shows while the menu is opening - so the ring is what tells a
+	 * controller user the dropdown is where they are.
+	 */
+	TSharedPtr<class SDsFocusRing> MyFocusRing;
+
+	FDsThemeBinding ThemeBinding;
 };

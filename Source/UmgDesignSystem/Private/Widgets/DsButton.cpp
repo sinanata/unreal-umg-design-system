@@ -2,9 +2,11 @@
 
 #include "Widgets/DsButton.h"
 
+#include "DsAccessibility.h"
 #include "DsIconLibrary.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Slate/SDsButton.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
@@ -41,7 +43,6 @@ TSharedRef<SWidget> UDsButton::RebuildWidget()
 			];
 
 	MyButton = SNew(SDsButton)
-		.ButtonStyle(&ButtonStyle)
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
 		.OnClicked(BIND_UOBJECT_DELEGATE(FOnClicked, SlateHandleClicked))
@@ -58,10 +59,7 @@ TSharedRef<SWidget> UDsButton::RebuildWidget()
 			MyButton.ToSharedRef()
 		];
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsButton::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsButton::HandleThemeChanged);
 
 	ApplyDsStyle();
 	return MyBox.ToSharedRef();
@@ -74,17 +72,21 @@ void UDsButton::ApplyDsStyle()
 		return;
 	}
 
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 	const bool bHasIcon = !Icon.IsNone();
 	const bool bIconOnly = bHasIcon && Text.IsEmpty();
 
-	ButtonStyle = FDsStyles::MakeButtonStyle(Theme, Variant, bIconOnly);
-	MyButton->SetButtonStyle(&ButtonStyle);
+	// One shared style per (theme, variant): four hundred primary buttons on a
+	// HUD build it once between them and hold a reference each.
+	const FName VariantName = FDsStyles::ResolveButtonVariantName(Variant, bIconOnly, CustomVariant);
+	ButtonStyle = FDsStyleCache::GetButtonStyle(Theme, VariantName);
+	MyButton->SetButtonStyle(ButtonStyle.Get());
 	MyButton->SetContentPadding(FDsStyles::GetButtonContentPadding(Theme, Size, bIconOnly));
 	MyButton->SetPressScale(bIconOnly ? 0.95f : 0.97f);
-	MyButton->SetPressAnimDuration(Theme.MotionFast);
+	MyButton->SetPressAnimDuration(Theme.GetMotionFast());
+	MyButton->SetFocusRingParams(FDsStyles::MakeFocusRingParams(Theme), Theme.RadiusMD);
 
-	const float Height = FDsStyles::GetButtonHeight(Size);
+	const float Height = Theme.GetControlHeight(Size);
 	MyBox->SetHeightOverride(Height);
 	MyBox->SetWidthOverride(bIconOnly ? FOptionalSize(Height) : FOptionalSize());
 
@@ -94,21 +96,30 @@ void UDsButton::ApplyDsStyle()
 
 	if (bHasIcon)
 	{
-		// ds-btn__icon: 14px glyph, 6px gap to the label; icon-only buttons
-		// center a 20px glyph in a square (ds-btn--icon).
-		const float IconSize = bIconOnly ? 20.0f : 14.0f;
+		// A labelled button carries a small glyph beside the text; the icon-only
+		// form centres a larger one in the square.
+		const float IconSize = Theme.ScaleMetric(bIconOnly
+			? Theme.Metrics.ButtonIconOnlySize
+			: Theme.Metrics.ButtonIconSize);
 		IconBrush = UDsIconLibrary::MakeIconBrush(Icon, IconSize);
 		MyIcon->SetImage(&IconBrush);
 		MyIcon->SetVisibility(EVisibility::Visible);
 		if (IconSlot)
 		{
-			IconSlot->SetPadding(bIconOnly ? FMargin(0.0f) : FMargin(0.0f, 0.0f, 6.0f, 0.0f));
+			IconSlot->SetPadding(bIconOnly
+				? FMargin(0.0f)
+				: FMargin(0.0f, 0.0f, Theme.ScaleMetric(Theme.Metrics.ButtonIconGap), 0.0f));
 		}
 	}
 	else
 	{
 		MyIcon->SetVisibility(EVisibility::Collapsed);
 	}
+
+	// The button announces once, as a whole: without this a screen reader would
+	// walk the icon and the label as two separate items.
+	DsAccessibility::SetLabel(MyButton, AccessibleLabel.IsEmpty() ? Text : AccessibleLabel);
+	DsAccessibility::SetChildrenAccessible(MyButton, false);
 }
 
 void UDsButton::HandleThemeChanged()
@@ -133,12 +144,10 @@ void UDsButton::ReleaseSlateResources(bool bReleaseChildren)
 	MyIcon.Reset();
 	MyLabel.Reset();
 	IconSlot = nullptr;
+	// Released after the Slate widgets that hold the raw pointer into it.
+	ButtonStyle.Reset();
 
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 void UDsButton::SetText(FText InText)
@@ -153,6 +162,12 @@ void UDsButton::SetVariant(EDsButtonVariant InVariant)
 	ApplyDsStyle();
 }
 
+void UDsButton::SetCustomVariant(FName InVariant)
+{
+	CustomVariant = InVariant;
+	ApplyDsStyle();
+}
+
 void UDsButton::SetSize(EDsControlSize InSize)
 {
 	Size = InSize;
@@ -163,6 +178,20 @@ void UDsButton::SetIcon(FName InIcon)
 {
 	Icon = InIcon;
 	ApplyDsStyle();
+}
+
+void UDsButton::SetAccessibleLabel(FText InLabel)
+{
+	AccessibleLabel = InLabel;
+	ApplyDsStyle();
+}
+
+void UDsButton::FocusButton()
+{
+	if (MyButton.IsValid() && FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().SetKeyboardFocus(MyButton, EFocusCause::SetDirectly);
+	}
 }
 
 FReply UDsButton::SlateHandleClicked()

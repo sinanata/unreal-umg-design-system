@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "Styling/SlateBrush.h"
 #include "DsIcon.generated.h"
 
@@ -33,10 +34,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
 	EDsIconTone Tone = EDsIconTone::Default;
 
-	/** Overrides the Size preset when greater than zero. */
+	/** Overrides the Size preset when greater than zero. Still density-scaled. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System",
 		meta = (ClampMin = "0"))
 	float CustomSize = 0.0f;
+
+	/**
+	 * What a screen reader announces. Empty means decorative - the right
+	 * default, because most icons repeat a label that is already on screen.
+	 * Fill it in when the icon is the only thing carrying the meaning.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System|Accessibility")
+	FText AccessibleLabel;
 
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetIcon(FName InIcon);
@@ -46,6 +55,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetTone(EDsIconTone InTone);
+
+	UFUNCTION(BlueprintCallable, Category = "Design System|Accessibility")
+	void SetAccessibleLabel(FText InLabel);
 
 	// UWidget interface
 	virtual void SynchronizeProperties() override;
@@ -64,5 +76,5 @@ private:
 
 	FSlateBrush IconBrush;
 	TSharedPtr<SImage> MyImage;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

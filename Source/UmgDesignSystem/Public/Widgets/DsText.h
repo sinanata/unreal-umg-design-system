@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/TextBlock.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "DsText.generated.h"
 
 /**
@@ -35,6 +36,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetTone(EDsTextTone InTone);
 
+	/** Role and text in one call - the common case when populating a screen. */
+	UFUNCTION(BlueprintCallable, Category = "Design System")
+	void SetRoleAndText(EDsTextRole InRole, FText InText);
+
 	// UWidget interface
 	virtual void SynchronizeProperties() override;
 	virtual void ReleaseSlateResources(bool bReleaseChildren) override;
@@ -50,5 +55,5 @@ private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();
 
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

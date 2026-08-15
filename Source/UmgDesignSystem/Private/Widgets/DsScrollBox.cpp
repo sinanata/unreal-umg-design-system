@@ -4,8 +4,9 @@
 
 #include "DsStyles.h"
 #include "DsTheme.h"
+#include "Slate/SDsFocusRing.h"
+#include "Slate/SDsScrollBox.h"
 #include "Widgets/Layout/SScrollBar.h"
-#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 
@@ -82,11 +83,10 @@ private:
 TSharedRef<SWidget> UDsScrollBox::RebuildWidget()
 {
 	ApplyDsStyle();
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+	const float BarThickness = Theme.ScaleMetric(Theme.Metrics.ScrollBarThickness);
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsScrollBox::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsScrollBox::HandleThemeChanged);
 
 	// An external bar so HideWhenNotInUse (the auto-hide fade) is available;
 	// the scroll box suppresses its internal bar when one is provided.
@@ -94,11 +94,20 @@ TSharedRef<SWidget> UDsScrollBox::RebuildWidget()
 		.Style(&BarStyleStorage)
 		.Orientation(Orient_Vertical)
 		.HideWhenNotInUse(bAutoHideScrollbar)
-		.Thickness(FVector2D(8.0f, 8.0f));
+		.Thickness(FVector2D(BarThickness, BarThickness));
 
-	MyScrollBox = SNew(SScrollBox)
+	MyScrollBox = SNew(SDsScrollBox)
 		.Orientation(Orient_Vertical)
-		.ExternalScrollbar(MyScrollBar);
+		.ExternalScrollbar(MyScrollBar)
+		// Slate's default is NoScroll, so tabbing to a control below the fold
+		// moves focus without moving the page - the focus chain looks like it
+		// stopped dead at whatever was last on screen.
+		.ScrollWhenFocusChanges(EScrollWhenFocusChanges::AnimatedScroll)
+		.NavigationDestination(EDescendantScrollDestination::IntoView)
+		// Land the focused control a space-4 inside the edge rather than flush
+		// against it, so there is always a hint of what comes next.
+		.NavigationScrollPadding(Theme.GetSpace(EDsSpace::S4));
+	MyScrollBox->SetFocusMode(FocusMode);
 
 	if (GetChildrenCount() > 0)
 	{
@@ -111,7 +120,10 @@ TSharedRef<SWidget> UDsScrollBox::RebuildWidget()
 		}
 	}
 
-	return SNew(SDsScrollHoverRegion, MyScrollBar, bAutoHideScrollbar)
+	// The ring marks the region only while the region itself holds focus; a
+	// focused child wears its own.
+	MyFocusRing = SNew(SDsFocusRing)
+		.FocusFollowsDescendants(false)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot()
@@ -121,16 +133,43 @@ TSharedRef<SWidget> UDsScrollBox::RebuildWidget()
 			]
 			+ SHorizontalBox::Slot()
 			.AutoWidth()
-			.Padding(2.0f, 0.0f, 0.0f, 0.0f)
+			.Padding(Theme.BorderRegular, 0.0f, 0.0f, 0.0f)
 			[
 				MyScrollBar.ToSharedRef()
 			]
+		];
+
+	ApplyDsStyle();
+
+	return SNew(SDsScrollHoverRegion, MyScrollBar, bAutoHideScrollbar)
+		[
+			MyFocusRing.ToSharedRef()
 		];
 }
 
 void UDsScrollBox::ApplyDsStyle()
 {
-	BarStyleStorage = FDsStyles::MakeScrollBarStyle(*UDsTheme::Resolve(this));
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+	BarStyleStorage = FDsStyles::MakeScrollBarStyle(Theme);
+
+	if (MyFocusRing.IsValid())
+	{
+		const FDsFocusRingParams Focus = FDsStyles::MakeFocusRingParams(Theme);
+		MyFocusRing->SetRingStyle(Focus.Color, Focus.Width, Focus.Offset, Theme.RadiusMD);
+	}
+
+	if (MyScrollBox.IsValid())
+	{
+		// Reduced motion takes the animation off the scroll rather than the
+		// scroll off the focus change.
+		const bool bAnimate = Theme.GetMotionMedium() > 0.0f;
+		MyScrollBox->SetScrollWhenFocusChanges(bAnimate
+			? EScrollWhenFocusChanges::AnimatedScroll
+			: EScrollWhenFocusChanges::InstantScroll);
+		MyScrollBox->SetAnimateNavigationScroll(bAnimate);
+		MyScrollBox->SetNavigationPadding(Theme.GetSpace(EDsSpace::S4));
+		MyScrollBox->SetFocusMode(FocusMode);
+	}
 }
 
 void UDsScrollBox::HandleThemeChanged()
@@ -189,11 +228,8 @@ void UDsScrollBox::ReleaseSlateResources(bool bReleaseChildren)
 	Super::ReleaseSlateResources(bReleaseChildren);
 	MyScrollBox.Reset();
 	MyScrollBar.Reset();
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	MyFocusRing.Reset();
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR

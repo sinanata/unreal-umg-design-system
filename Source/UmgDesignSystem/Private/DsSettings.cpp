@@ -21,6 +21,6 @@ void UDsSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedE
 	}
 
 	// Default-theme swaps (or icon dir changes) should repaint open designers.
-	FDsThemeEvents::OnThemeChanged.Broadcast();
+	FDsThemeEvents::RequestBroadcast();
 }
 #endif

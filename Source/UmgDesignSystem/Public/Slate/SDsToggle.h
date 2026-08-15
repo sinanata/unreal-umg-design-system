@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "DsStyles.h"
+#include "Slate/SDsFocusRing.h"
 #include "Widgets/SLeafWidget.h"
 
 DECLARE_DELEGATE_OneParam(FOnDsToggleChanged, bool /*bIsChecked*/);
@@ -60,6 +61,11 @@ public:
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
+	/** This control owns its focus visual - see DsFocusRing::SuppressEngineFocusRectangle. */
+	virtual TOptional<bool> OnQueryShowFocus(const EFocusCause InFocusCause) const override
+	{
+		return DsFocusRing::SuppressEngineFocusRectangle();
+	}
 	// End SWidget interface
 
 private:

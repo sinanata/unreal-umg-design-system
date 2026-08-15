@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "Styling/SlateBrush.h"
 #include "DsBadge.generated.h"
 
@@ -27,6 +28,11 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
 	EDsBadgeVariant Variant = EDsBadgeVariant::Neutral;
+
+	/** A variant from UDsTheme::BadgeVariants, overriding Variant when set. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System",
+		meta = (GetOptions = "/Script/UmgDesignSystem.DsStyleLibrary.GetBadgeVariantOptions"))
+	FName CustomVariant;
 
 	/** Solid accent fill with on-accent ink instead of the default soft fill. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
@@ -61,5 +67,5 @@ private:
 	TSharedPtr<SBox> MyBox;
 	TSharedPtr<SBorder> MyBorder;
 	TSharedPtr<STextBlock> MyText;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

@@ -10,10 +10,7 @@
 TSharedRef<SWidget> UDsProgressBar::RebuildWidget()
 {
 	TSharedRef<SWidget> Widget = Super::RebuildWidget();
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsProgressBar::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsProgressBar::HandleThemeChanged);
 	return Widget;
 }
 
@@ -24,7 +21,7 @@ void UDsProgressBar::ApplyDsStyle()
 	const bool bVertical =
 		FillType == EProgressBarFillType::BottomToTop ||
 		FillType == EProgressBarFillType::TopToBottom;
-	SetWidgetStyle(FDsStyles::MakeProgressBarStyle(*UDsTheme::Resolve(this), Accent, BarHeight, bVertical));
+	SetWidgetStyle(FDsStyles::MakeProgressBarStyle(ThemeBinding.Resolve(this), Accent, BarHeight, bVertical));
 }
 
 void UDsProgressBar::HandleThemeChanged()
@@ -44,11 +41,7 @@ void UDsProgressBar::SynchronizeProperties()
 void UDsProgressBar::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 }
 
 void UDsProgressBar::SetAccent(EDsAccent InAccent)

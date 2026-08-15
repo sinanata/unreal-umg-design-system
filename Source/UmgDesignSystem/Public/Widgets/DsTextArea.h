@@ -3,7 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DsThemeBinding.h"
 #include "Components/MultiLineEditableTextBox.h"
+
+class SBox;
 #include "DsTextArea.generated.h"
 
 /**
@@ -33,5 +36,8 @@ private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();
 
-	FDelegateHandle ThemeChangedHandle;
+	/** Wrapper that holds the multiline floor; updated when density changes. */
+	TSharedPtr<SBox> MyHeightBox;
+
+	FDsThemeBinding ThemeBinding;
 };

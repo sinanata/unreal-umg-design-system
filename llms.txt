@@ -1,57 +1,114 @@
 # Unreal UMG Design System
 
-> Source-only Unreal Engine 5.8 plugin: design tokens, themed UMG widgets (prefix Ds),
-> 120 runtime-rasterized SVG icons, live dark/light theming. No content assets.
-> MIT.
+> Source-only Unreal Engine 5.8 plugin: design tokens with inheritance, 40+ themed
+> UMG widgets (prefix Ds), 121 runtime-rasterized SVG icons, live theming, focus
+> and screen-reader support, W3C design-token import/export. No content assets. MIT.
+> Sits under CommonUI rather than against it; CommonUI is optional and never a dependency.
 
 ## Use (consumer projects)
 
-- Prefer Ds widgets over stock: UDsButton, UDsText, UDsIcon, UDsCard, UDsBadge,
-  UDsTabs (TabLabels/TabIcons/Orientation/ActiveIndex/OnTabChanged; Vertical = side nav;
-  pair with a WidgetSwitcher),
-  UDsToggle (switch), UDsCheckBox, UDsRadio (GroupName auto-unchecks peers), UDsSlider,
-  UDsRangeSlider (LowerValue/UpperValue 0..1, OnValuesChanged),
-  UDsProgressBar (BarHeight: 8=progress, 10/20/24=meters; BarFillType BottomToTop=vertical),
-  UDsTextBox, UDsTextArea (multiline, 96px floor), UDsSearchBox (HintText, OnTextChanged),
-  UDsDropdown (ComboBoxString API), UDsScrollBox (pill scrollbar; bAutoHideScrollbar
-  fades it when idle), UDsDragChip + UDsDropZone (drag & drop:
-  chip ItemId/Label/Icon/bAccented; zone OnItemDropped(Zone, ItemId, Chip) - consumer
-  reparents; custom Slate targets check FDsDragDropOp), UDsDivider,
-  UDsSpinner, UDsGalleryWidget. Designer palette category: "Design System".
-- Never hardcode colors/sizes/fonts. Tokens: const UDsTheme* T = UDsTheme::Resolve(ContextObject)
-  (never null; falls back settings default, then built-in dark CDO).
-  T->Primary.Base/.Hover/.Press/.Soft (also Secondary/Tertiary/Warning/Danger),
-  T->TextPrimary/TextSecondary/TextDisabled/TextOnAccent,
-  T->Background/Surface/SurfaceElevated/SurfaceHover/BorderColor/BorderStrong/Overlay,
-  T->RarityCommon/Rare/Epic/Legendary, T->RadiusXS..XL, T->Space1..8,
-  T->MakeFontInfo(EDsTextRole::H1..Caption).
-- Runtime theme swap: GameInstance subsystem UDsThemeSubsystem:
-  SetActiveThemePreset(EDsThemePreset::Dark|Light) or SetActiveTheme(UDsTheme* asset).
-  C++ change signal: FDsThemeEvents::OnThemeChanged (static multicast).
-- Blueprint styling of stock widgets: UDsStyleLibrary::GetResolvedTheme, MakeButtonStyle,
-  MakeTextStyle, MakeTextBoxStyle, MakeSliderStyle, MakeProgressBarStyle, MakeCardBrush.
-- Icons: by file name ("chevron_left", "sword", "settings"); UDsIconLibrary::MakeIconBrush(Name,Size,Tint),
-  GetIconNames(); property dropdown via meta GetOptions="/Script/UmgDesignSystem.DsIconLibrary.GetIconNameOptions".
-  Icons are white-fill SVGs in Resources/Icons; extra dirs via Project Settings > Plugins > UMG Design System.
-- Showcase: console command Ds.Gallery (args compose: light, a palette name like tokyo/sakura,
-  end, shot, shotquit). Includes a palette shelf: dark, light + 12 Codigrate IDE palettes.
+- Prefer Ds widgets over stock. Designer palette category: "Design System".
+  - Controls: UDsButton (Variant/Size/Icon/CustomVariant), UDsText (Role/Tone),
+    UDsIcon, UDsToggle, UDsCheckBox, UDsRadio (GroupName auto-unchecks peers),
+    UDsSlider, UDsRangeSlider (0..1, OnValuesChanged), UDsProgressBar
+    (BarHeight 0 = theme metric; BarFillType BottomToTop = vertical), UDsStepper
+    (bounded int, buttons disable at the bounds).
+  - Inputs: UDsTextBox, UDsTextArea, UDsSearchBox, UDsDropdown (ComboBoxString API).
+  - Surfaces: UDsCard, UDsSurface (Tier/Radius/Inset), UDsScreen (screen root),
+    UDsBadge, UDsDivider, UDsSpinner, UDsSkeleton, UDsAvatar, UDsItemSlot (rarity).
+  - Layout: UDsStack (Orientation + Gap token - use instead of VerticalBox),
+    UDsGrid (wrapping, Gutter token), UDsSpacer (Space token).
+  - Navigation: UDsTabs (Horizontal strip or Vertical side nav; pair with a
+    WidgetSwitcher via OnTabChanged), UDsBreadcrumb, UDsPagination, UDsAccordion.
+  - Lists: UDsListView / UDsTileView, entries derive from UDsListRow
+    (implements IUserObjectListEntry; override NativeOnListItemObjectSet).
+  - Overlays: UDsModal, UDsToast - usually via UDsOverlaySubsystem::ShowToast /
+    ShowConfirm rather than constructed directly.
+  - Rows and prompts: UDsSettingRow (label + description + control child),
+    UDsEmptyState, UDsInputPrompt (glyph follows the last input device).
+  - Drag & drop: UDsDragChip + UDsDropZone; custom Slate targets check FDsDragDropOp.
+- Never hardcode colors, sizes, fonts, or control heights. Resolve tokens:
+  const UDsTheme* T = UDsTheme::Resolve(ContextObject)   // never null
+  Inside a Ds widget: const UDsTheme& T = ThemeBinding.Resolve(this)  // cached
+  Colors: T->Primary.Base/.Hover/.Press/.Soft (also Secondary/Tertiary/Warning/Danger),
+    T->TextPrimary/TextSecondary/TextDisabled/TextOnAccent, T->Background/Surface/
+    SurfaceElevated/SurfaceHover/BorderColor/BorderStrong/Overlay, T->FocusRing,
+    T->KnobFill/KnobRing, T->RarityCommon/Rare/Epic/Legendary.
+  Scaled accessors (prefer these): T->GetSpace(EDsSpace::S4), T->GetRadius(...),
+    T->GetControlHeight(EDsControlSize::Medium), T->GetIconSize(EDsIconSize::MD),
+    T->ScaleMetric(T->Metrics.AnyField), T->GetMotionFast()/GetMotionMedium().
+  Type: T->MakeFontInfo(EDsTextRole::H1..Caption)  // applies TextScale.
+  Project tokens: T->GetColorToken(FName), T->GetMetricToken(FName).
+- Sizes are tokens: UDsTheme::Metrics (FDsMetrics) holds control heights, icon
+  sizes, input heights, toggle/radio geometry, tab and nav heights, focus ring
+  width/offset, MinTouchTarget, toast/modal widths. Add a field there rather
+  than writing a literal.
+- Theme inheritance: set UDsTheme::Parent and override only what differs;
+  MarkTokenOverridden(FName) + MaterializeFromParent() when building from code.
+- Runtime: UDsThemeSubsystem (game instance) SetActiveTheme / SetActiveThemePreset,
+  and accessibility SetReducedMotion / SetTextScale / SetDensity / SetColorVision.
+  UDsPlayerThemeSubsystem overrides per local player (split-screen).
+  Signal changes with FDsThemeEvents::Broadcast() or RequestBroadcast() -
+  never OnThemeChanged.Broadcast() directly (it skips the revision counter).
+- Styles: prefer FDsStyleCache::GetButtonStyle/GetTextStyle/GetTextBoxStyle/
+  GetCardBrush/GetScrollBarStyle/GetSliderStyle - shared, revision-keyed, and
+  valid as stable storage for Slate's pointer-retaining setters. One-offs via
+  FDsStyles::Make*.
+- New variants without forking: UDsStyleLibrary::RegisterButtonVariant(Theme, Name,
+  Tokens), then UDsButton::CustomVariant = Name.
+- Blueprint: UDsStyleLibrary covers GetResolvedTheme, every token accessor, every
+  style builder, variant registration, and contrast checking.
+- Accessibility: DsAccessibility::SetLabel / SetAuto / SetDecorative /
+  SetChildrenAccessible. Widgets label themselves from visible text; fill in
+  AccessibleLabel on icon-only controls.
+- Icons: by file name ("chevron_left", "sword", "settings");
+  UDsIconLibrary::MakeIconBrush(Name, Size, Tint), GetIconNames(); property
+  dropdown via meta GetOptions="/Script/UmgDesignSystem.DsIconLibrary.GetIconNameOptions".
+  White-paint SVGs in Resources/Icons; extra dirs via Project Settings > Plugins.
+- Design tokens: FDsTokenIO::ExportToJson/ExportToCss/ImportFromJson, or the
+  console commands Ds.Tokens.Export <path> / Ds.Tokens.Import <path>.
+- Showcase: Window > Design System in the editor; Ds.Gallery in game (args
+  compose: light, a palette name like tokyo, end, shot, shotquit).
+- Benchmarks: Ds.Bench [count] - reports construct/restyle timings and cache stats.
 
 ## Enum vocabulary
 
 EDsButtonVariant: Primary Secondary Tertiary Ghost Danger. EDsControlSize: Small Medium Large.
 EDsTextRole: H1 H2 H3 Body1 Body2 Caption. EDsTextTone: Default Primary Secondary Disabled
-OnAccent Success Warning Danger Info. EDsIconSize: XS SM MD LG XL XXL (12..48px).
+OnAccent Success Warning Danger Info. EDsIconSize: XS SM MD LG XL XXL.
 EDsBadgeVariant: Neutral Success Info Special Warning Danger (+ bSolid, bPill).
-EDsAccent, EDsRarity, EDsSpace, EDsRadius, EDsFontWeight, EDsThemePreset, EDsOrientation.
+EDsThemePreset: Dark Light DarkHighContrast LightHighContrast.
+EDsDensity: Compact Comfortable Spacious. EDsColorVision: Normal Deuteranopia Protanopia Tritanopia.
+EDsSeverity: Info Success Warning Danger. EDsPresence: None Online Away Busy Offline.
+EDsSurfaceTier: Background Surface Elevated Transparent. EDsSkeletonShape: Line Block Circle.
+EDsInputDevice: KeyboardMouse Gamepad Touch.
+EDsAccent, EDsRarity, EDsSpace, EDsRadius, EDsFontWeight, EDsOrientation.
 
 ## Hard-won rules
 
 - UE 5.8 bug: UEditableTextBox::SetWidgetStyle passes &InStyle (its argument) to Slate,
-  not &WidgetStyle. Passing a temporary style -> dangling pointer -> prepass crash next frame.
-  Store computed FEditableTextBoxStyle in a member that outlives the widget. UDsTextBox does.
-- Don't cache built Slate styles across theme changes; rebuild in an OnThemeChanged handler.
-- Pills = height/2 radius at draw time via FDsStyles::MakeRoundedBrush; no pill tokens exist.
-- White-fill SVGs only; black fills ignore tinting.
-- Local vars named "Slot" in UUserWidget code shadow a member and break the build (C4458).
-- Raw OnPaint: FSlateDrawElement::MakeBox does NOT apply the brush's TintColor; multiply
+  not &WidgetStyle. A temporary -> dangling pointer -> prepass crash next frame.
+  Keep the style in something that outlives the call. UDsTextBox does.
+- Slate setters (SImage::SetImage, SButton::SetButtonStyle) RETAIN the pointer;
+  draw elements (FSlateDrawElement::MakeBox) COPY. A local brush is fine in
+  OnPaint and fatal in a setter.
+- A .Expose()d slot pointer dies with its panel: null it in ReleaseSlateResources,
+  or the next SynchronizeProperties writes through a dangling pointer.
+- ApplyDsStyle must early-out when its Slate widgets are invalid;
+  SynchronizeProperties runs whether or not Slate is alive.
+- UListViewBase::RebuildWidget is final - override RebuildListWidget() instead.
+- UComboBoxString::ForegroundColor is construction-only; a runtime theme swap
+  cannot reach it. UDsDropdown wraps the combo in a foreground-propagating SBorder.
+- UWidget's accessibility properties are WITH_EDITORONLY_DATA and feed a private
+  object; the runtime path is SWidget::SetAccessibleBehavior.
+- Raw OnPaint: MakeBox does NOT apply the brush's TintColor; multiply
   Brush->GetTint(InWidgetStyle) into the element tint or fills render white.
+- Pills = height/2 radius at draw time; no pill tokens exist.
+- White-paint SVGs only (fill or stroke); coloured icons ignore their tone.
+- Local vars named "Slot" in UUserWidget code shadow a member and break the build (C4458).
+
+## Validate
+
+python Tools/lint_ds.py ; python Tools/validate_svg.py ; python Tools/gen_widget_docs.py --check
+Automation RunTests UmgDesignSystem   (20 tests, headless)
+Ds.Gallery shotquit  /  Ds.Gallery shotquit light

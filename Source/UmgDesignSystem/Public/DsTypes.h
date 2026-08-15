@@ -159,12 +159,22 @@ enum class EDsFontWeight : uint8
 	Black
 };
 
-/** The two built-in palettes. */
+/**
+ * The built-in palettes. Dark is the canonical one - it doubles as the
+ * UDsTheme class defaults, which is what makes the plugin work with no assets.
+ *
+ * New entries are appended, never inserted: the value is serialized in
+ * project settings and save games.
+ */
 UENUM(BlueprintType)
 enum class EDsThemePreset : uint8
 {
 	Dark,
-	Light
+	Light,
+	/** Dark, pushed to WCAG AAA text contrast with stronger borders. */
+	DarkHighContrast	UMETA(DisplayName = "Dark (high contrast)"),
+	/** Light, pushed to WCAG AAA text contrast with stronger borders. */
+	LightHighContrast	UMETA(DisplayName = "Light (high contrast)")
 };
 
 /** Divider / separator orientation. */
@@ -173,4 +183,92 @@ enum class EDsOrientation : uint8
 {
 	Horizontal,
 	Vertical
+};
+
+/**
+ * Global size posture. Scales control heights, spacing, and icon sizes
+ * together, so one theme serves a dense desktop tool, a comfortable default,
+ * and a 10-foot console menu.
+ */
+UENUM(BlueprintType)
+enum class EDsDensity : uint8
+{
+	Compact			UMETA(ToolTip = "0.875x - dense desktop tools, editor panels"),
+	Comfortable		UMETA(ToolTip = "1.0x - the authored values"),
+	Spacious		UMETA(ToolTip = "1.125x - controllers, touch, 10-foot UI")
+};
+
+/**
+ * Color-vision adaptation. Applied on top of the palette: accents are
+ * re-mapped to hues that stay distinguishable, and semantic meaning is
+ * preserved (danger stays the "stop" color even when it is no longer red).
+ */
+UENUM(BlueprintType)
+enum class EDsColorVision : uint8
+{
+	Normal,
+	/** Red-green, green-weak. The most common form. */
+	Deuteranopia,
+	/** Red-green, red-weak. */
+	Protanopia,
+	/** Blue-yellow. */
+	Tritanopia
+};
+
+/** Severity of a toast, banner, or inline message. */
+UENUM(BlueprintType)
+enum class EDsSeverity : uint8
+{
+	Info,
+	Success,
+	Warning,
+	Danger
+};
+
+/** Presence dot on an avatar. */
+UENUM(BlueprintType)
+enum class EDsPresence : uint8
+{
+	None,
+	Online,
+	Away,
+	Busy,
+	Offline
+};
+
+/** Which surface tier a panel paints itself with. */
+UENUM(BlueprintType)
+enum class EDsSurfaceTier : uint8
+{
+	Background	UMETA(ToolTip = "The deepest layer - screen background"),
+	Surface,
+	Elevated,
+	Transparent
+};
+
+/** When a scroll region takes focus itself, so a controller can scroll it. */
+UENUM(BlueprintType)
+enum class EDsScrollFocus : uint8
+{
+	Auto		UMETA(ToolTip = "Focusable only when nothing inside it can take focus - a wall of text needs the stop, a page of controls does not"),
+	Always,
+	Never
+};
+
+/** Shape of a loading placeholder. */
+UENUM(BlueprintType)
+enum class EDsSkeletonShape : uint8
+{
+	Line,
+	Block,
+	Circle
+};
+
+/** The input device currently driving the UI, for prompt glyphs. */
+UENUM(BlueprintType)
+enum class EDsInputDevice : uint8
+{
+	KeyboardMouse,
+	Gamepad,
+	Touch
 };

@@ -5,11 +5,12 @@
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
 #include "DsStyles.h"
+#include "DsThemeBinding.h"
 #include "DsTabs.generated.h"
 
 class SBorder;
 class SBox;
-class SButton;
+class SDsButton;
 class STextBlock;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDsTabsChangedEvent, int32, TabIndex);
@@ -88,7 +89,12 @@ private:
 
 	TSharedPtr<SBorder> ContainerBorder;
 	TSharedPtr<SBox> TabsHost;
-	TArray<TSharedPtr<SButton>> TabButtons;
+	/**
+	 * SDsButton rather than SButton: a tab strip is one of the first things a
+	 * gamepad lands on, so tabs need the focus ring and the press feedback
+	 * every other button in the system has.
+	 */
+	TArray<TSharedPtr<SDsButton>> TabButtons;
 	TArray<TSharedPtr<STextBlock>> TabTexts;
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

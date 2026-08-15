@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "DsTypes.h"
+#include "DsThemeBinding.h"
 #include "DsGalleryWidget.generated.h"
 
 class UBorder;
@@ -14,6 +15,7 @@ class UDsDropZone;
 class UDsScrollBox;
 class UDsText;
 class UDsTheme;
+class UDsToggle;
 class UHorizontalBox;
 class UImage;
 class UPanelWidget;
@@ -59,6 +61,9 @@ protected:
 
 private:
 	void BuildContent();
+
+	/** Explicit rules across the header-to-page boundary. Needs a live Slate tree. */
+	void WireHeaderNavigation();
 
 	// Small construction helpers.
 
@@ -127,6 +132,19 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UDsScrollBox> Sections;
 
+	/**
+	 * The two ends of the header-to-page hop. Geometric navigation cannot make
+	 * that jump on its own: the toggle sits at the far right of the header with
+	 * nothing focusable directly beneath it, so a controller pressing down finds
+	 * empty space and stops. Wiring the two explicitly is what a fixed header
+	 * above a scrolling page costs.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UDsToggle> HeaderThemeToggle;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UWidget> FirstPageControl;
+
 	/** The wrapping grid of section cards inside the scroll box. */
 	UPROPERTY(Transient)
 	TObjectPtr<UWrapBox> CardGrid;
@@ -170,5 +188,5 @@ private:
 	/** Swatch hex read-outs, rewritten from their token getters on theme change. */
 	TArray<TPair<TWeakObjectPtr<UDsText>, TFunction<FLinearColor(const UDsTheme&)>>> HexBindings;
 
-	FDelegateHandle ThemeChangedHandle;
+	FDsThemeBinding ThemeBinding;
 };

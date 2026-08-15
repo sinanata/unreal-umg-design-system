@@ -18,6 +18,7 @@
 #include "Components/WidgetSwitcher.h"
 #include "Components/WrapBox.h"
 #include "Components/WrapBoxSlot.h"
+#include "DsFocus.h"
 #include "DsIconLibrary.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
@@ -57,11 +58,9 @@ bool UDsGalleryWidget::Initialize()
 void UDsGalleryWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsGalleryWidget::RefreshChrome);
-	}
+	ThemeBinding.Bind(this, &UDsGalleryWidget::RefreshChrome);
 	RefreshChrome();
+	WireHeaderNavigation();
 }
 
 void UDsGalleryWidget::ScrollGalleryToEnd()
@@ -89,11 +88,7 @@ bool UDsGalleryWidget::ApplyPaletteByName(const FString& PaletteName)
 
 void UDsGalleryWidget::NativeDestruct()
 {
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	ThemeBinding.Unbind();
 	Super::NativeDestruct();
 }
 
@@ -123,6 +118,7 @@ void UDsGalleryWidget::BuildContent()
 
 		UDsToggle* ThemeToggle = WidgetTree->ConstructWidget<UDsToggle>(UDsToggle::StaticClass());
 		ThemeToggle->OnCheckStateChanged.AddDynamic(this, &UDsGalleryWidget::HandleThemeToggle);
+		HeaderThemeToggle = ThemeToggle;
 		UHorizontalBoxSlot* ToggleSlot = Header->AddChildToHorizontalBox(ThemeToggle);
 		ToggleSlot->SetVerticalAlignment(VAlign_Center);
 		ToggleSlot->SetPadding(FMargin(0.0f, 0.0f, 16.0f, 0.0f));
@@ -171,6 +167,26 @@ void UDsGalleryWidget::BuildContent()
 	BuildScrollbarsSection();
 }
 
+void UDsGalleryWidget::WireHeaderNavigation()
+{
+	// The header is a fixed row above a scrolling page, and that hop is the one
+	// place geometric navigation has nothing to aim at: the toggle sits at the
+	// far right with empty space beneath it, so a controller pressing down finds
+	// nothing and the chain ends before it starts. Everything *inside* the page
+	// is the scroll box's job.
+	//
+	// Wired here rather than where the widgets are built, because an explicit
+	// rule captures the target's Slate widget as it is applied and the Slate
+	// tree does not exist until the gallery is constructed.
+	if (HeaderThemeToggle && FirstPageControl)
+	{
+		const TSharedPtr<SWidget> Header = HeaderThemeToggle->GetCachedWidget();
+		const TSharedPtr<SWidget> Page = FirstPageControl->GetCachedWidget();
+		DsFocus::LinkNavigation(Header, EUINavigation::Down, Page);
+		DsFocus::LinkNavigation(Page, EUINavigation::Up, Header);
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -188,7 +204,7 @@ UVerticalBox* UDsGalleryWidget::BeginSection(const FString& Label, float Width)
 
 	// Card title: caption-size bold with 1px-equivalent tracking, in
 	// text-secondary. Font at build time, color re-tinted on theme change.
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 	UTextBlock* Title = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 	Title->SetText(FText::FromString(Label.ToUpper()));
 	Title->SetFont(Theme.MakeFontInfo(Theme.Caption.Size, EDsFontWeight::Bold, 90));
@@ -297,6 +313,10 @@ void UDsGalleryWidget::BuildColorsSection()
 	{
 		UDsButton* Chip = MakeButton(EDsButtonVariant::Ghost, EDsControlSize::Small, Label);
 		Chip->OnClickedNative.AddLambda(MoveTemp(OnClick));
+		if (!FirstPageControl)
+		{
+			FirstPageControl = Chip;
+		}
 		if (UWrapBoxSlot* AddedSlot = Shelf->AddChildToWrapBox(Chip))
 		{
 			AddedSlot->SetPadding(FMargin(0.0f, 0.0f, 8.0f, 8.0f));
@@ -1377,7 +1397,7 @@ void UDsGalleryWidget::BuildLoadingSection()
 
 void UDsGalleryWidget::RefreshChrome()
 {
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 
 	if (RootBorder)
 	{

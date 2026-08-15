@@ -2,10 +2,12 @@
 
 #include "Widgets/DsSearchBox.h"
 
+#include "DsAccessibility.h"
 #include "DsIconLibrary.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Slate/SDsFocusRing.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -19,10 +21,7 @@ TSharedRef<SWidget> UDsSearchBox::RebuildWidget()
 {
 	ApplyDsStyle();
 
-	if (!ThemeChangedHandle.IsValid())
-	{
-		ThemeChangedHandle = FDsThemeEvents::OnThemeChanged.AddUObject(this, &UDsSearchBox::HandleThemeChanged);
-	}
+	ThemeBinding.Bind(this, &UDsSearchBox::HandleThemeChanged);
 
 	// The well owns all the chrome; the field inside is borderless, so the
 	// magnifier, the text, and the clear button share one visual container.
@@ -50,14 +49,14 @@ TSharedRef<SWidget> UDsSearchBox::RebuildWidget()
 				}
 				return MyWell.IsValid() && MyWell->IsHovered() ? &WellHoverBrush : &WellBrush;
 			})
-		.Padding(FMargin(12.0f, 0.0f))
+		.Padding_Lambda([this]() { return FieldPadding; })
 		.VAlign(VAlign_Center)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot()
+			.Expose(GlassSlot)
 			.AutoWidth()
 			.VAlign(VAlign_Center)
-			.Padding(0.0f, 0.0f, 12.0f, 0.0f)
 			[
 				SNew(SImage)
 				.Image(&GlassBrush)
@@ -69,9 +68,9 @@ TSharedRef<SWidget> UDsSearchBox::RebuildWidget()
 				MyField.ToSharedRef()
 			]
 			+ SHorizontalBox::Slot()
+			.Expose(ClearSlot)
 			.AutoWidth()
 			.VAlign(VAlign_Center)
-			.Padding(12.0f, 0.0f, 0.0f, 0.0f)
 			[
 				SNew(SButton)
 				.ButtonStyle(&ClearButtonStyle)
@@ -97,24 +96,59 @@ TSharedRef<SWidget> UDsSearchBox::RebuildWidget()
 			]
 		];
 
-	return SNew(SBox)
-		.HeightOverride(FDsStyles::GetTextBoxHeight())
+	// The well already swaps to its focused brush; the scope draws no ring and
+	// exists to take Slate's built-in focus rectangle off the field and the
+	// clear button inside it.
+	MyHeightBox = SNew(SBox)
 		.VAlign(VAlign_Fill)
 		[
-			MyWell.ToSharedRef()
+			SNew(SDsFocusRing)
+			.RingWidth(0.0f)
+			[
+				MyWell.ToSharedRef()
+			]
 		];
+
+	ApplyDsStyle();
+	return MyHeightBox.ToSharedRef();
 }
 
 void UDsSearchBox::ApplyDsStyle()
 {
-	const UDsTheme& Theme = *UDsTheme::Resolve(this);
+	// SynchronizeProperties runs whether or not Slate is alive, and the exposed
+	// slot pointers below belong to a box that ReleaseSlateResources destroyed.
+	if (!MyWell.IsValid())
+	{
+		return;
+	}
+
+	const UDsTheme& Theme = ThemeBinding.Resolve(this);
 	const float R = Theme.RadiusMD;
 
 	WellBrush = FDsStyles::MakeRoundedBrush(Theme.Background, R, Theme.BorderColor, Theme.BorderThin);
 	WellHoverBrush = FDsStyles::MakeRoundedBrush(Theme.Background, R, Theme.BorderStrong, Theme.BorderThin);
-	WellFocusBrush = FDsStyles::MakeRoundedBrush(Theme.Surface, R, Theme.Primary.Base, Theme.BorderThin);
-	GlassBrush = UDsIconLibrary::MakeIconBrush(TEXT("search"), 18.0f, Theme.TextSecondary);
-	ClearBrush = UDsIconLibrary::MakeIconBrush(TEXT("close"), 16.0f, Theme.TextSecondary);
+	WellFocusBrush = FDsStyles::MakeRoundedBrush(Theme.Surface, R, Theme.FocusRing,
+		FMath::Max(Theme.Metrics.FocusRingWidth, Theme.BorderThin));
+	GlassBrush = UDsIconLibrary::MakeIconBrush(TEXT("search"),
+		Theme.ScaleMetric(Theme.Metrics.NavIconSize), Theme.TextSecondary);
+	ClearBrush = UDsIconLibrary::MakeIconBrush(TEXT("close"),
+		Theme.GetIconSize(EDsIconSize::SM), Theme.TextSecondary);
+
+	// The gap between the glyphs and the field matches the well's own inset, so
+	// the magnifier, the text, and the clear button read as one control.
+	FieldPadding = FMargin(Theme.GetSpace(EDsSpace::S3), 0.0f);
+	if (GlassSlot)
+	{
+		GlassSlot->SetPadding(FMargin(0.0f, 0.0f, FieldPadding.Left, 0.0f));
+	}
+	if (ClearSlot)
+	{
+		ClearSlot->SetPadding(FMargin(FieldPadding.Left, 0.0f, 0.0f, 0.0f));
+	}
+	if (MyHeightBox.IsValid())
+	{
+		MyHeightBox->SetHeightOverride(FDsStyles::GetTextBoxHeight(Theme));
+	}
 
 	const FSlateBrush NoBrush = FDsStyles::MakeRoundedBrush(FLinearColor::Transparent, 0.0f);
 
@@ -142,6 +176,8 @@ void UDsSearchBox::ApplyDsStyle()
 	ClearButtonStyle.SetPressedForeground(Theme.TextPrimary);
 	ClearButtonStyle.SetNormalPadding(FMargin(0.0f));
 	ClearButtonStyle.SetPressedPadding(FMargin(0.0f));
+
+	DsAccessibility::SetLabel(MyField, HintText);
 }
 
 void UDsSearchBox::HandleThemeChanged()
@@ -177,12 +213,13 @@ void UDsSearchBox::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
 	MyWell.Reset();
+	MyHeightBox.Reset();
 	MyField.Reset();
-	if (ThemeChangedHandle.IsValid())
-	{
-		FDsThemeEvents::OnThemeChanged.Remove(ThemeChangedHandle);
-		ThemeChangedHandle.Reset();
-	}
+	// Raw slot pointers die with the box that owns them; leaving them set is a
+	// use-after-free the moment SynchronizeProperties runs again.
+	GlassSlot = nullptr;
+	ClearSlot = nullptr;
+	ThemeBinding.Unbind();
 }
 
 #if WITH_EDITOR
