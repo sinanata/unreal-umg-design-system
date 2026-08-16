@@ -8,7 +8,7 @@
 #include "DsIconLibrary.generated.h"
 
 /**
- * The icon system. 120 white-fill SVGs ship in the plugin's Resources/Icons
+ * The icon system. 124 white-fill SVGs ship in the plugin's Resources/Icons
  * folder and are rasterized on demand by Slate's vector-graphics cache, so a
  * 16 px chevron and a 48 px trophy come from the same file, crisp at any DPI
  * scale, with no texture assets to import or cook.

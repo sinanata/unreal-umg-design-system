@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
-## [0.1.1] – unreleased
+## [0.1.1] – 2026-08-16
 
 Built and verified against Unreal Engine 5.8.1.
 
@@ -39,6 +39,17 @@ style layer, which only custom widgets and hand-styled stock widgets touch. See
   [DTCG](https://tr.designtokens.org/format/) JSON, or emit CSS custom
   properties. Console commands `Ds.Tokens.Export` / `Ds.Tokens.Import`, and
   buttons on the theme asset. Import is additive by key.
+- **A C++ mirror on every event.** Six of the twenty-one events a Ds widget owns
+  carried a native delegate beside the dynamic one; all twenty-one do now, each
+  named after its event - `OnClicked` and `OnClickedNative`. A dynamic delegate
+  binds a `UFUNCTION` and nothing else, which is fine for one control on a screen
+  and awkward for a list of them: telling which row fired means a member per row
+  or a lookup by widget pointer, where a lambda simply captures it. The new
+  `native-mirror` lint rule fails a missing mirror *and* a mirror that fires from
+  fewer places than the event it shadows - a radio unchecked by its own group is
+  such a place, and a listener that missed it would see two options come on and
+  none go off. Widgets whose event comes from the stock widget underneath
+  (`DsSlider`, `DsDropdown`) have neither.
 - **Per-local-player themes** (`UDsPlayerThemeSubsystem`), resolved ahead of the
   game instance — split-screen with different palettes or accessibility.
 - **Accessibility as theme switches**: reduced motion, text scale, two
@@ -105,7 +116,7 @@ style layer, which only custom widgets and hand-styled stock widgets touch. See
 - Split into three modules: `UmgDesignSystem` (runtime),
   `UmgDesignSystemEditor`, and the optional `UmgDesignSystemCommonUI`, which
   compiles to nothing when CommonUI is absent and never becomes a dependency.
-- **20 headless automation tests** covering the resolve chain, inheritance,
+- **26 headless automation tests** covering the resolve chain, inheritance,
   presets, density, reduced motion, WCAG contrast on every shipped preset,
   colour vision, the accessibility layer, font fallback, token extensions, the
   style cache, the icon registry, the design-token round trip, and a
@@ -113,15 +124,16 @@ style layer, which only custom widgets and hand-styled stock widgets touch. See
   every widget in the plugin.
 - **`Tools/lint_ds.py`** enforces the system's own rules on its own source;
   `Tools/validate_svg.py` checks the icon set; `Tools/gen_widget_docs.py`
-  generates `docs/WIDGETS.md` and CI fails if it drifts;
+  generates `docs/WIDGETS.md` and `--check` fails if it drifts;
   `Tools/compare_screenshots.py` gives the gallery a golden-image regression.
-- CI: a tier-1 workflow that needs no engine, a tier-2 workflow for build and
-  tests against 5.8, and a release workflow that reads its notes from this file.
 - `"EngineVersion": "5.8.0"` in the descriptor, which was previously absent — so
   nothing could warn about a mismatch.
 - New docs: `ACCESSIBILITY.md`, `PERFORMANCE.md`, `LOCALIZATION.md`,
   `MIGRATION.md`, `NOTES.md`, and `ROADMAP.md`.
-- One new icon: `minus`, for `DsStepper`.
+- Four new icons: `minus`, for `DsStepper`; and `fist`, `dodge`, and `fallen`,
+  for combat scoreboards. The set could already count a blow dealt (`sword`,
+  `axe`) and a blow blocked (`shield`), but had nothing for one thrown
+  bare-handed, one slipped, or one that put somebody on the floor.
 
 ### Changed
 

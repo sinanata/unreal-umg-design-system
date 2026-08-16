@@ -34,6 +34,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsRangeChangedEvent OnValuesChanged;
 
+	/** C++ mirror of OnValuesChanged. */
+	TMulticastDelegate<void(float, float)> OnValuesChangedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetValues(float InLowerValue, float InUpperValue);
 

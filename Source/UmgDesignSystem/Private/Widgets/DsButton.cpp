@@ -204,21 +204,25 @@ FReply UDsButton::SlateHandleClicked()
 void UDsButton::SlateHandlePressed()
 {
 	OnPressed.Broadcast();
+	OnPressedNative.Broadcast();
 }
 
 void UDsButton::SlateHandleReleased()
 {
 	OnReleased.Broadcast();
+	OnReleasedNative.Broadcast();
 }
 
 void UDsButton::SlateHandleHovered()
 {
 	OnHovered.Broadcast();
+	OnHoveredNative.Broadcast();
 }
 
 void UDsButton::SlateHandleUnhovered()
 {
 	OnUnhovered.Broadcast();
+	OnUnhoveredNative.Broadcast();
 }
 
 #if WITH_EDITOR

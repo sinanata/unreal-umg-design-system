@@ -70,9 +70,6 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsButtonEvent OnClicked;
 
-	/** Native mirror of OnClicked, for C++ callers that want lambdas/payloads. */
-	FSimpleMulticastDelegate OnClickedNative;
-
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsButtonEvent OnPressed;
 
@@ -84,6 +81,20 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsButtonEvent OnUnhovered;
+
+	/**
+	 * C++ mirrors of the five events above.
+	 *
+	 * A dynamic delegate binds a UFUNCTION and nothing else, which is fine for
+	 * one button on a screen and awkward for a row of them: telling which one
+	 * fired means a member per button or a lookup by widget pointer, where a
+	 * lambda simply captures it.
+	 */
+	FSimpleMulticastDelegate OnClickedNative;
+	FSimpleMulticastDelegate OnPressedNative;
+	FSimpleMulticastDelegate OnReleasedNative;
+	FSimpleMulticastDelegate OnHoveredNative;
+	FSimpleMulticastDelegate OnUnhoveredNative;
 
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetText(FText InText);

@@ -119,6 +119,7 @@ void UDsEmptyState::HandleThemeChanged()
 FReply UDsEmptyState::HandleActionClicked()
 {
 	OnActionClicked.Broadcast();
+	OnActionClickedNative.Broadcast();
 	return FReply::Handled();
 }
 

@@ -2,7 +2,7 @@
 
 ## How they work
 
-The 121 SVGs under `Resources/Icons/` are **files, not assets**. `UDsIconLibrary::MakeIconBrush` builds an `FSlateBrush` with `ESlateBrushImageType::Vector` pointing at the file, and Slate's vector-graphics cache rasterizes it per requested size and per DPI scale (`FSlateSVGRasterizer`, nanosvg under the hood). Results:
+The 124 SVGs under `Resources/Icons/` are **files, not assets**. `UDsIconLibrary::MakeIconBrush` builds an `FSlateBrush` with `ESlateBrushImageType::Vector` pointing at the file, and Slate's vector-graphics cache rasterizes it per requested size and per DPI scale (`FSlateSVGRasterizer`, nanosvg under the hood). Results:
 
 - A 12px chevron and a 48px trophy come from the same file, both crisp.
 - UI scale / DPI changes re-rasterize automatically.
@@ -21,7 +21,7 @@ Every shipped SVG paints white — as a `fill`, a `stroke`, or both. The rasteri
 
 Fills and strokes are equally fine — the tint applies to the rasterized result, not to a paint attribute, so an outline icon tints exactly like a solid one. Seven of the shipped icons (`clock`, `gem`, `monitor`, `mouse`, `power`, `snowflake`, `swords`) are stroke-drawn for exactly that reason.
 
-`python Tools/validate_svg.py` checks this, along with the square viewBox the rasterizer sizes by, snake_case naming, and a size budget. CI runs it on every pull request, so a coloured icon cannot ship by accident.
+`python Tools/validate_svg.py` checks this, along with the square viewBox the rasterizer sizes by, snake_case naming, and a size budget. Run it before opening a pull request and a coloured icon cannot ship by accident.
 
 ## Project icons
 

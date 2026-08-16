@@ -160,6 +160,7 @@ void UDsItemSlot::HandleThemeChanged()
 FReply UDsItemSlot::HandleClicked()
 {
 	OnClicked.Broadcast();
+	OnClickedNative.Broadcast();
 	return FReply::Handled();
 }
 

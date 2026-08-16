@@ -33,11 +33,13 @@ TSharedRef<SWidget> UDsSearchBox::RebuildWidget()
 			{
 				CurrentText = Text;
 				OnTextChanged.Broadcast(Text);
+				OnTextChangedNative.Broadcast(Text);
 			})
 		.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type)
 			{
 				CurrentText = Text;
 				OnTextCommitted.Broadcast(Text);
+				OnTextCommittedNative.Broadcast(Text);
 			});
 
 	SAssignNew(MyWell, SBorder)

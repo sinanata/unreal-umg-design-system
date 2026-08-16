@@ -5,7 +5,7 @@
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 **The design language layer UMG doesn't ship with** — design tokens, 40+ themed
-C++ widgets, 121 vector icons, live theming, focus and screen-reader support.
+C++ widgets, 124 vector icons, live theming, focus and screen-reader support.
 Zero content assets: clone it into `Plugins/`, and every colour, radius,
 spacing, and font-size decision is already made and consistent.
 
@@ -47,7 +47,7 @@ there is nothing to switch on.
 ## See it in 10 seconds
 
 **Window → Design System** opens the gallery in an editor tab — every widget in
-every variant, all 121 icons, the palette shelf, composed patterns. No Play, no
+every variant, all 124 icons, the palette shelf, composed patterns. No Play, no
 console.
 
 During play, `Ds.Gallery` does the same over the viewport.
@@ -65,10 +65,15 @@ dark, light, high contrast, and whatever density the player chose.
 UDsButton* Button = WidgetTree->ConstructWidget<UDsButton>(UDsButton::StaticClass());
 Button->Variant = EDsButtonVariant::Primary;   // Secondary / Tertiary / Ghost / Danger
 Button->Size = EDsControlSize::Large;
-Button->Icon = TEXT("check");                  // optional, 121 names
+Button->Icon = TEXT("check");                  // optional, 124 names
 Button->SetText(LOCTEXT("Save", "Save"));
-Button->OnClicked.AddDynamic(this, &UMyScreen::HandleSave);
+Button->OnClicked.AddDynamic(this, &UMyScreen::HandleSave);   // needs a UFUNCTION
+Button->OnClickedNative.AddLambda([this] { HandleSave(); });  // needs nothing
 ```
+
+Every event has that `...Native` mirror beside it, because a screen holding a
+list of controls cannot tell which one fired without a `UFUNCTION` per row —
+where a lambda simply captures the row.
 
 **Themes and accessibility at runtime:**
 
@@ -105,14 +110,15 @@ virtualized lists (`DsListView`, `DsTileView`), and the patterns every game
 rebuilds by hand: avatars, skeletons, empty states, steppers, pagination,
 accordions, breadcrumbs, setting rows, item slots, input prompts.
 
-**121 MIT SVG icons** rasterized at runtime by Slate's vector cache — crisp at
+**124 MIT SVG icons** rasterized at runtime by Slate's vector cache — crisp at
 any DPI, no textures to import, addressed by name with an editor dropdown.
 
 **Focus and accessibility, on by default.** Every focusable control draws a
 focus ring distinct from hover. Every widget labels itself for a screen reader.
-Both shipped palettes clear WCAG AA — asserted in the test suite, not assumed.
-Reduced motion, text scale, density, and colour-vision remapping are single
-switches that reach every widget. → [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)
+All four shipped palettes clear WCAG AA — asserted in the test suite, not
+assumed. Reduced motion, text scale, density, and colour-vision remapping are
+single switches that reach every widget.
+→ [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)
 
 **A design-token pipeline.** Import and export
 [W3C DTCG](https://tr.designtokens.org/format/) JSON, or emit CSS custom
@@ -139,12 +145,12 @@ colour.
 
 ## Verification status
 
-Compiled with zero warnings against UE **5.8.1** (source build). **20 automation
+Compiled with zero warnings against UE **5.8.1** (source build). **26 automation
 tests** run headless over the theme resolve chain, inheritance, WCAG contrast on
 every shipped preset, the style cache, the design-token round trip, and a
 reflection-driven sweep that constructs, restyles, theme-swaps, and tears down
 every widget in the plugin. `Tools/lint_ds.py` enforces the system's own rules on
-its own source, and CI runs all of it.
+its own source.
 
 Rendering is verified by screenshot in dark, light, and the ported palettes;
 runtime theme switching is exercised end to end. **A full packaged-build pass has
@@ -159,7 +165,7 @@ instead of hand-rolling styles.
 
 ## Credits & licence
 
-MIT — see [LICENSE](LICENSE). The 121 SVG icons are MIT too: use them, ship them,
+MIT — see [LICENSE](LICENSE). The 124 SVG icons are MIT too: use them, ship them,
 modify them freely.
 
 Made by [Sinan Ata](https://github.com/sinanata). The design language and the

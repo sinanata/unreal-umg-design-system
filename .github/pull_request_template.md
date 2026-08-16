@@ -8,7 +8,7 @@
 
 ## Checklist
 
-**Tooling** (no engine required — CI runs these)
+**Tooling** (no engine required)
 
 - [ ] `python Tools/lint_ds.py` passes.
 - [ ] `python Tools/validate_svg.py` passes.

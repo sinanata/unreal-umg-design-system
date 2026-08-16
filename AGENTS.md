@@ -7,7 +7,7 @@ repo itself.
 ## What this project is
 
 A source-only Unreal Engine 5.8 plugin (class prefix `Ds`) providing design
-tokens (`UDsTheme`), 40+ themed UMG widgets, a 121-icon SVG set, runtime
+tokens (`UDsTheme`), 40+ themed UMG widgets, a 124-icon SVG set, runtime
 theming, focus and screen-reader support, and a W3C design-token pipeline. It
 ships **no content assets**; everything is C++.
 
@@ -89,6 +89,7 @@ Three modules: `UmgDesignSystem` (runtime), `UmgDesignSystemEditor`, and
 | Accessibility switches | `UDsThemeSubsystem::SetReducedMotion / SetTextScale / SetDensity / SetColorVision` |
 | React to theme swaps (C++) | subscribe via `FDsThemeBinding`, or `FDsThemeEvents::OnThemeChanged` |
 | React to theme swaps (BP) | `UDsThemeSubsystem::OnThemeChanged` |
+| React to a widget's event (C++) | its `...Native` mirror - `UDsButton::OnClickedNative` |
 | A shared style (preferred) | `FDsStyleCache::GetButtonStyle / GetTextStyle / GetTextBoxStyle / GetCardBrush / GetScrollBarStyle / GetSliderStyle` |
 | A one-off style | `FDsStyles::MakeButtonStyle / MakeTextStyle / MakeTextBoxStyle / MakeSliderStyle / MakeProgressBarStyle / MakeCardBrush` |
 | Register a new variant | `UDsStyleLibrary::RegisterButtonVariant` / `RegisterBadgeVariant` |
@@ -112,7 +113,7 @@ Three modules: `UmgDesignSystem` (runtime), `UmgDesignSystemEditor`, and
 
 ```
 UmgDesignSystem.uplugin          descriptor (EnabledByDefault, EngineVersion 5.8.0)
-Resources/Icons/*.svg            the 121-icon set (staged NonUFS at package time)
+Resources/Icons/*.svg            the 124-icon set (staged NonUFS at package time)
 Source/UmgDesignSystem/          runtime module
   Public/
     DsTypes.h                    every enum
@@ -149,6 +150,11 @@ docs/                            generated and hand-written reference
   (`#if WITH_EDITOR`) returning "Design System".
 - `ApplyDsStyle` must early-out when its Slate widgets are invalid —
   `SynchronizeProperties` runs whether or not Slate is alive.
+- Every `BlueprintAssignable` event carries a `<Name>Native` mirror declared
+  beside it and broadcast on the line after it, everywhere it fires. Blueprint
+  binds a `UFUNCTION`; C++ binds a lambda that captured which row it is for.
+  `Tools/lint_ds.py` fails a missing mirror and a mirror that fires from fewer
+  places than the event.
 - In raw `OnPaint` code, multiply `Brush->GetTint(InWidgetStyle)` into the
   element tint yourself (use `DsSlateDraw::DrawBrush`). `MakeBox` does not apply
   a brush's own tint, and skipping it renders fills white.
@@ -176,7 +182,7 @@ UnrealEditor-Cmd <project>.uproject -game -windowed -resx=1600 -resy=1000 \
   -nosplash -unattended -nopause -ExecCmds="Ds.Gallery shotquit"
 ```
 
-20 passing tests plus a gallery screenshot in `Saved/Screenshots/` means the
+26 passing tests plus a gallery screenshot in `Saved/Screenshots/` means the
 whole stack works: module load, theme resolve, every widget's construction and
 teardown, a theme swap across all of them, icon rasterization, and paint. Repeat
 with `Ds.Gallery shotquit light` to exercise the runtime re-theme path — that

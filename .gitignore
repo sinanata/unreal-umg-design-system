@@ -7,6 +7,9 @@
 Saved/
 DerivedDataCache/
 
+# Tools/*.py leave these behind when anything imports them
+__pycache__/
+
 # IDE and OS noise
 .vs/
 .idea/

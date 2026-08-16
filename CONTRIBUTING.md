@@ -39,7 +39,7 @@ Then, in a UE 5.8 C++ project with this repo in `Plugins/`:
 # build
 <Engine>/Engine/Build/BatchFiles/Build.bat <Project>Editor Win64 Development -Project=<path>.uproject
 
-# 20 automation tests, headless
+# 26 automation tests, headless
 UnrealEditor-Cmd <project>.uproject -ExecCmds="Automation RunTests UmgDesignSystem" \
   -TestExit="Automation Test Queue Empty" -unattended -nopause -nullrhi
 
@@ -55,9 +55,9 @@ module load, theme resolve, every widget's construction and teardown, a theme
 swap across all of them, icon rasterization, and paint. The `light` run is what
 caught the `SetWidgetStyle` engine bug — run it.
 
-CI runs the first block on every PR. The second block needs an engine, so it
-runs on a self-hosted runner where one is configured; until then it is on you,
-and attaching the screenshots is how a reviewer knows you ran it.
+The first block needs nothing but Python and is the gate a reviewer will check
+first. The second needs an engine, so running it is on you — attaching the
+screenshots is how a reviewer knows you did.
 
 ## Adding a widget
 

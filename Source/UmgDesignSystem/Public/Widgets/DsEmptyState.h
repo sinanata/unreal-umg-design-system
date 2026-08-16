@@ -53,6 +53,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsEmptyStateEvent OnActionClicked;
 
+	/** C++ mirror of OnActionClicked. */
+	FSimpleMulticastDelegate OnActionClickedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetTitle(FText InTitle);
 

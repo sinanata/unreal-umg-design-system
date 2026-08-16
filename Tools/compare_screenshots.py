@@ -8,7 +8,7 @@ reference catches the class of bug that compiles perfectly and looks wrong -
 the white-on-white toggle that shipped in 0.1.0 being the precedent.
 
 Deliberately dependency-free: it reads PNGs with the standard library rather
-than requiring Pillow on every contributor's machine and every CI runner.
+than requiring Pillow on every contributor's machine.
 Comparison is per-pixel with a tolerance, because font rasterization differs by
 a hair across driver versions and an exact match would cry wolf.
 

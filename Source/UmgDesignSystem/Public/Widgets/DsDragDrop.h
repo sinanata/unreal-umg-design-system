@@ -139,6 +139,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsDragChipEvent OnDragStarted;
 
+	/** C++ mirror of OnDragStarted. Fires for a carry as well as a pointer drag. */
+	TMulticastDelegate<void(UDsDragChip*)> OnDragStartedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetAccented(bool bInAccented);
 

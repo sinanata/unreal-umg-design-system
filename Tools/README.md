@@ -1,15 +1,15 @@
 # Tools
 
 Four scripts. All pure Python 3.9+, no dependencies, no engine required — which
-is the point: a contributor gets useful feedback in a second, and CI can gate
-every pull request without a UE installation.
+is the point: a contributor gets useful feedback in a second, on any machine,
+without a UE installation.
 
-| Script | What it checks | Runs in CI |
+| Script | What it checks | When to run it |
 | --- | --- | --- |
-| `lint_ds.py` | The design system's own rules, on its own source | every PR |
-| `validate_svg.py` | The icon set is usable by the runtime rasterizer | every PR |
-| `gen_widget_docs.py` | `docs/WIDGETS.md` matches the headers | every PR (`--check`) |
-| `compare_screenshots.py` | The gallery still renders the same | tier-2, with an engine |
+| `lint_ds.py` | The design system's own rules, on its own source | every change |
+| `validate_svg.py` | The icon set is usable by the runtime rasterizer | after touching `Resources/Icons` |
+| `gen_widget_docs.py` | `docs/WIDGETS.md` matches the headers (`--check`) | after touching a widget header |
+| `compare_screenshots.py` | The gallery still renders the same | after a visual change, against a fresh `Ds.Gallery shotquit` |
 
 ## lint_ds.py
 
@@ -25,6 +25,7 @@ python Tools/lint_ds.py --list   # the rules, and why each one is there
 | Rule | What it catches |
 | --- | --- |
 | `palette-category` | A widget that would land in the wrong designer palette group |
+| `native-mirror` | An event with no C++ mirror, or a mirror that fires from fewer places than the event — a C++ listener that silently misses a path |
 | `theme-binding` | `ThemeBinding.Bind` without a matching `Unbind` — a stale subscriber calling into a dead Slate tree |
 | `exposed-slot` | An `.Expose()`d slot pointer a UWidget holds and never nulls — a use-after-free on the next property edit |
 | `literal-color` | A colour authored in widget code instead of read from a token |

@@ -184,6 +184,7 @@ void UDsPagination::SetCurrentPage(int32 InPage)
 		// The window slides, so the row is rebuilt rather than restyled.
 		RebuildPages();
 		OnPageChanged.Broadcast(CurrentPage);
+		OnPageChangedNative.Broadcast(CurrentPage);
 	}
 }
 

@@ -112,6 +112,7 @@ void UDsStepper::CommitValue(int32 NewValue)
 		Value = Clamped;
 		ApplyDsStyle();
 		OnValueChanged.Broadcast(Value);
+		OnValueChangedNative.Broadcast(Value);
 	}
 }
 

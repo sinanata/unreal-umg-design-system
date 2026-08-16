@@ -133,6 +133,7 @@ void UDsBreadcrumb::HandleThemeChanged()
 FReply UDsBreadcrumb::HandleSegmentClicked(int32 Index)
 {
 	OnSegmentClicked.Broadcast(Index);
+	OnSegmentClickedNative.Broadcast(Index);
 	return FReply::Handled();
 }
 

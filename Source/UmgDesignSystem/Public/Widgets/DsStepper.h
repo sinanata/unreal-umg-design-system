@@ -52,6 +52,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsStepperEvent OnValueChanged;
 
+	/** C++ mirror of OnValueChanged. */
+	TMulticastDelegate<void(int32)> OnValueChangedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetValue(int32 InValue);
 

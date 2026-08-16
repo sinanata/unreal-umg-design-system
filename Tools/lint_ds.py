@@ -7,7 +7,8 @@ turns them into something a pull request either passes or does not. Every check
 here exists because breaking it produced a real bug, a real inconsistency, or a
 real review comment.
 
-Runs in a second, needs no engine, and is the first thing CI does.
+Runs in a second and needs no engine, so it is the first thing to run on a
+change and the cheapest gate on a pull request.
 
     python Tools/lint_ds.py            # check
     python Tools/lint_ds.py --list     # show what is checked and why
@@ -26,6 +27,8 @@ RUNTIME = ROOT / "Source" / "UmgDesignSystem"
 WIDGETS_PUBLIC = RUNTIME / "Public" / "Widgets"
 WIDGETS_PRIVATE = RUNTIME / "Private" / "Widgets"
 STYLES_CPP = RUNTIME / "Private" / "DsStyles.cpp"
+
+EVENT_RE = re.compile(r"UPROPERTY\([^)]*BlueprintAssignable[^)]*\)\s*\w+\s+(?P<name>\w+)\s*;")
 
 # Files that legitimately carry raw values: the palette itself has to be
 # authored somewhere, and the gallery composes a demo layout rather than a
@@ -76,6 +79,38 @@ class Linter:
         if placeable and "GetPaletteCategory" not in text:
             self.fail(header, 1, "palette-category",
                       f"{', '.join(placeable)} must override GetPaletteCategory (WITH_EDITOR)")
+
+    def check_native_event_mirrors(self, header: Path, text: str) -> None:
+        """
+        Every event has a C++ mirror, fired from every path the dynamic one is.
+
+        A dynamic delegate binds a UFUNCTION and nothing else, so a screen
+        holding a list of controls cannot tell which one fired without a member
+        per row; the mirror is what lets a lambda capture the row instead. It
+        is worth nothing if one code path forgets it - a radio unchecked by its
+        own group is such a path, and a listener that missed it would see two
+        options come on and none go off.
+
+        Pairing is checked per file rather than per class, because one widget
+        family lives in one header.
+        """
+        source = WIDGETS_PRIVATE / f"{header.stem}.cpp"
+        source_text = source.read_text(encoding="utf-8") if source.exists() else ""
+
+        for match in EVENT_RE.finditer(text):
+            name = match.group("name")
+            mirror = f"{name}Native"
+            if not re.search(rf"\b{mirror}\s*;", text):
+                self.fail(header, text.count("\n", 0, match.start()) + 1, "native-mirror",
+                          f"'{name}' has no '{mirror}' beside it - C++ cannot bind "
+                          "a lambda to a dynamic delegate")
+                continue
+            fired = len(re.findall(rf"(?<!\w){name}\.Broadcast\(", source_text))
+            mirrored = len(re.findall(rf"(?<!\w){mirror}\.Broadcast\(", source_text))
+            if fired != mirrored:
+                self.fail(source, 1, "native-mirror",
+                          f"'{name}' broadcasts from {fired} place(s) and '{mirror}' "
+                          f"from {mirrored} - a C++ listener would miss a path")
 
     def check_theme_binding_pairs(self, source: Path, text: str) -> None:
         """
@@ -226,6 +261,7 @@ class Linter:
             text = header.read_text(encoding="utf-8")
             self.check_palette_category(header, text)
             self.check_no_literal_colors(header, text)
+            self.check_native_event_mirrors(header, text)
 
         for source in sorted(WIDGETS_PRIVATE.glob("*.cpp")):
             text = source.read_text(encoding="utf-8")
@@ -262,6 +298,7 @@ class Linter:
 
 RULES = """
 palette-category   every placeable widget overrides GetPaletteCategory
+native-mirror      every event has a C++ mirror, fired wherever the dynamic one is
 theme-binding      ThemeBinding.Bind is paired with Unbind
 exposed-slot       .Expose()d slot pointers are nulled in ReleaseSlateResources
 literal-color      widgets read colours from tokens, never author them

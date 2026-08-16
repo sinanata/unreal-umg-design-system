@@ -38,6 +38,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsBreadcrumbEvent OnSegmentClicked;
 
+	/** C++ mirror of OnSegmentClicked. */
+	TMulticastDelegate<void(int32)> OnSegmentClickedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetSegments(const TArray<FText>& InSegments);
 

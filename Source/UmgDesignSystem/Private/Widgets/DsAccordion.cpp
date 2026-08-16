@@ -158,6 +158,7 @@ void UDsAccordion::SetExpanded(bool bInExpanded)
 		bExpanded = bInExpanded;
 		ApplyDsStyle();
 		OnExpansionChanged.Broadcast(bExpanded);
+		OnExpansionChangedNative.Broadcast(bExpanded);
 	}
 }
 

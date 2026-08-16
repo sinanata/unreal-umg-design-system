@@ -54,6 +54,7 @@ void UDsToggleBase::SlateHandleToggled(bool bNewChecked)
 	bIsChecked = bNewChecked;
 	OnToggledByUser(bNewChecked);
 	OnCheckStateChanged.Broadcast(bNewChecked);
+	OnCheckStateChangedNative.Broadcast(bNewChecked);
 }
 
 void UDsToggleBase::SetIsCheckedSilent(bool bInIsChecked)
@@ -106,6 +107,7 @@ void UDsToggleBase::SetIsChecked(bool bInIsChecked)
 			MyToggle->SetIsChecked(bInIsChecked, /*bAnimate*/ true);
 		}
 		OnCheckStateChanged.Broadcast(bIsChecked);
+		OnCheckStateChangedNative.Broadcast(bIsChecked);
 	}
 }
 
@@ -146,6 +148,7 @@ void UDsRadio::OnToggledByUser(bool bNewChecked)
 		{
 			Sibling->SetIsCheckedSilent(false);
 			Sibling->OnCheckStateChanged.Broadcast(false);
+			Sibling->OnCheckStateChangedNative.Broadcast(false);
 		}
 	};
 

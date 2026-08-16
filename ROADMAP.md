@@ -65,13 +65,13 @@ start.
 | ID | Workstream | Status |
 | --- | --- | --- |
 | S1 | Three modules: `UmgDesignSystem` (runtime), `UmgDesignSystemEditor`, `UmgDesignSystemCommonUI` (optional). | ✅ |
-| S2 | Tier-1 CI with no engine required: convention lint, SVG validation, generated-doc check, formatting on changed hunks, hygiene gates. | ✅ |
-| S3 | Tier-2 CI: build and automation suite against UE 5.8. Workflow is written and skips cleanly until a runner is configured — see below. | ⚠️ needs a runner |
-| S4 | 20 headless automation tests over the resolve chain, inheritance, contrast, the style cache, the token pipeline, and a reflection-driven sweep of every widget. | ✅ |
+| S2 | Engine-free gates a contributor can run in a second: convention lint, SVG validation, generated-doc check. Pure Python, no dependencies, any machine. | ✅ |
+| S3 | Engine-side verification: a warnings-as-errors build and the automation suite against UE 5.8, run on the release candidate. | ✅ |
+| S4 | 26 headless automation tests over the resolve chain, inheritance, contrast, the style cache, the token pipeline, and a reflection-driven sweep of every widget. | ✅ |
 | S5 | Golden-image regression via `Tools/compare_screenshots.py`, wired to `Ds.Gallery shotquit`. | ✅ |
-| S6 | Release engineering: tag → GitHub Release, notes read from the changelog, descriptor version checked against the tag. | ✅ |
+| S6 | Release engineering: the changelog is the release notes, and the descriptor's `VersionName` is the tag. | ✅ |
 | S7 | Contribution scaffolding: this file, issue and PR templates, code of conduct, security policy. | ✅ |
-| S8 | `docs/WIDGETS.md` generated from the headers, with CI failing if it drifts. | ✅ |
+| S8 | `docs/WIDGETS.md` generated from the headers, with `gen_widget_docs.py --check` failing if it drifts. | ✅ |
 
 ## Usability — shorten the distance to a finished screen
 
@@ -87,6 +87,7 @@ start.
 | U8 | Blueprint parity: a setter for every property, and `UDsStyleLibrary` covering every builder and token accessor. | ✅ |
 | U9 | Localization guidance and a text-expansion audit. | ✅ |
 | U10 | Onboarding: a README that scans, engineering notes moved to `docs/NOTES.md`. | ✅ |
+| U11 | C++ parity: a native mirror beside every event, so binding one does not cost a `UFUNCTION` per control. Enforced by lint, mirror and dynamic alike. | ✅ |
 
 ## Deliberately not built
 
@@ -110,14 +111,10 @@ the reason, so the question does not have to be re-opened:
 
 Nothing in this list blocks 0.1.1; these are what the release after it is for.
 
-- **S3** — configure an engine runner so tier-2 CI runs on every pull request
-  rather than locally. This is the one ⚠️ above.
 - **A packaged-build pass on three platforms.** Staging is wired
   (`RuntimeDependencies`, NonUFS) and the icon path is platform-agnostic, but a
   shipped packaged game is still the honest bar and has not happened yet.
 - **A samples repository** — main menu, settings screen, inventory, HUD — kept
   separate so the core stays asset-free (D4).
-- **Contrast enforcement in CI**, not just in the editor: fail a build when a
-  shipped preset regresses below AA.
 - **A docs site** on GitHub Pages, with per-widget screenshots captured
   automatically rather than a handful maintained by hand.

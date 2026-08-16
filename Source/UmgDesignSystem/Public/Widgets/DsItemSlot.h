@@ -68,6 +68,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsItemSlotEvent OnClicked;
 
+	/** C++ mirror of OnClicked - the one an inventory grid actually binds. */
+	FSimpleMulticastDelegate OnClickedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetItem(UTexture2D* InImage, EDsRarity InRarity, int32 InCount);
 

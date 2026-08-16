@@ -37,6 +37,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsSearchTextEvent OnTextCommitted;
 
+	/** C++ mirrors of the two events above. */
+	TMulticastDelegate<void(const FText&)> OnTextChangedNative;
+	TMulticastDelegate<void(const FText&)> OnTextCommittedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	FText GetText() const;
 

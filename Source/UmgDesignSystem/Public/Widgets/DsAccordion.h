@@ -49,6 +49,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsAccordionEvent OnExpansionChanged;
 
+	/** C++ mirror of OnExpansionChanged. */
+	TMulticastDelegate<void(bool)> OnExpansionChangedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetExpanded(bool bInExpanded);
 

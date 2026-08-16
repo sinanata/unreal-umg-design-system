@@ -1,7 +1,7 @@
 # Unreal UMG Design System
 
 > Source-only Unreal Engine 5.8 plugin: design tokens with inheritance, 40+ themed
-> UMG widgets (prefix Ds), 121 runtime-rasterized SVG icons, live theming, focus
+> UMG widgets (prefix Ds), 124 runtime-rasterized SVG icons, live theming, focus
 > and screen-reader support, W3C design-token import/export. No content assets. MIT.
 > Sits under CommonUI rather than against it; CommonUI is optional and never a dependency.
 
@@ -56,6 +56,11 @@
   FDsStyles::Make*.
 - New variants without forking: UDsStyleLibrary::RegisterButtonVariant(Theme, Name,
   Tokens), then UDsButton::CustomVariant = Name.
+- C++ events: every event a Ds widget owns has a native mirror named after it -
+  OnClicked and OnClickedNative - so a lambda can capture the row instead of
+  needing a UFUNCTION per control. It fires from every path the dynamic one
+  does; Tools/lint_ds.py fails the build otherwise. Widgets whose event comes
+  from the stock widget underneath (UDsSlider, UDsDropdown) have neither.
 - Blueprint: UDsStyleLibrary covers GetResolvedTheme, every token accessor, every
   style builder, variant registration, and contrast checking.
 - Accessibility: DsAccessibility::SetLabel / SetAuto / SetDecorative /
@@ -110,5 +115,5 @@ EDsAccent, EDsRarity, EDsSpace, EDsRadius, EDsFontWeight, EDsOrientation.
 ## Validate
 
 python Tools/lint_ds.py ; python Tools/validate_svg.py ; python Tools/gen_widget_docs.py --check
-Automation RunTests UmgDesignSystem   (20 tests, headless)
+Automation RunTests UmgDesignSystem   (26 tests, headless)
 Ds.Gallery shotquit  /  Ds.Gallery shotquit light

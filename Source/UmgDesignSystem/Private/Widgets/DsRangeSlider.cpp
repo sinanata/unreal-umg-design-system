@@ -19,6 +19,7 @@ TSharedRef<SWidget> UDsRangeSlider::RebuildWidget()
 				LowerValue = Lower;
 				UpperValue = Upper;
 				OnValuesChanged.Broadcast(Lower, Upper);
+				OnValuesChangedNative.Broadcast(Lower, Upper);
 			}));
 
 	ApplyDsStyle();

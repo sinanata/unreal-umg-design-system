@@ -37,6 +37,15 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsOnCheckStateChanged OnCheckStateChanged;
 
+	/**
+	 * C++ mirror of OnCheckStateChanged.
+	 *
+	 * Fires from every path the dynamic one does, including a radio being
+	 * unchecked by one of its own group - a listener that missed those would
+	 * see a group where two options came on and none ever went off.
+	 */
+	TMulticastDelegate<void(bool)> OnCheckStateChangedNative;
+
 	UFUNCTION(BlueprintPure, Category = "Design System")
 	bool IsChecked() const { return bIsChecked; }
 

@@ -44,6 +44,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Design System|Events")
 	FDsPageEvent OnPageChanged;
 
+	/** C++ mirror of OnPageChanged. */
+	TMulticastDelegate<void(int32)> OnPageChangedNative;
+
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetCurrentPage(int32 InPage);
 

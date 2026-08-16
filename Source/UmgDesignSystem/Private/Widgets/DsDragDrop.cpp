@@ -393,6 +393,7 @@ void FDsDragCarry::Begin(UDsDragChip* Chip)
 	// The same event a pointer drag broadcasts: a project listening for a lift
 	// should not have to care which device did the lifting.
 	Chip->OnDragStarted.Broadcast(Chip);
+	Chip->OnDragStartedNative.Broadcast(Chip);
 	OnChanged.Broadcast();
 }
 
@@ -638,6 +639,7 @@ FReply UDsDragChip::HandleDragDetected()
 	// user is holding.
 	FDsDragCarry::Cancel();
 	OnDragStarted.Broadcast(this);
+	OnDragStartedNative.Broadcast(this);
 	SetLiftedVisual(true);
 	return FReply::Handled().BeginDragDrop(FDsDragDropOp::New(this));
 }
