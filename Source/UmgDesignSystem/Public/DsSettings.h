@@ -14,7 +14,7 @@ class UDsTheme;
  * Project Settings -> Plugins -> UMG Design System.
  *
  * Everything is optional: with no settings touched the system runs on the
- * built-in dark palette and the plugin's 124-icon set.
+ * built-in dark palette and the plugin's 125-icon set.
  */
 UCLASS(config = Game, defaultconfig, meta = (DisplayName = "UMG Design System"))
 class UMGDESIGNSYSTEM_API UDsSettings : public UDeveloperSettings

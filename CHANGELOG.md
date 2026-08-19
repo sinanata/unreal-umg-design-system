@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [0.1.2] - 2026-08-19
+
+### Added
+
+- **A `ticket` icon**, bringing the set to 125. Stroke-drawn, with the notched
+  waist and perforation a ticket is recognised by — there was no glyph for
+  admission at all, and the nearest neighbours (`key`, `cards`) both say
+  something else.
+- **The gallery's palette shelf is public API.** `Widgets/DsGalleryPalettes.h`
+  moved out of `Private`, gained `UMGDESIGNSYSTEM_API` on `Get` and
+  `ApplyToTheme`, and picked up `Find(Name)` so a game names a palette rather
+  than indexing a list that is sorted alphabetically and will grow. The header's
+  own claim was that re-theming is one call; a claim only the in-plugin gallery
+  could make was a demo rather than an API. The core still reads none of them and
+  the built-in presets are still the defaults.
+- **`UDsStepper::ValuePrefix` / `ValueSuffix`**, drawn inside the well either
+  side of the number — `$`, `%`, `kg`. A unit rendered as a separate label
+  beside the control stops belonging to the value the first time somebody
+  rearranges the row, and a bare number on a control that spends money reads as
+  a quantity. Both ride into the screen-reader announcement too.
+
 ## [0.1.1] – 2026-08-16
 
 Built and verified against Unreal Engine 5.8.1.

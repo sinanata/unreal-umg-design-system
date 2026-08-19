@@ -5,7 +5,7 @@
 | Version | Supported |
 | --- | --- |
 | 0.1.x (UE 5.8) | Yes |
-| Older | No, upgrade to 0.1.1 |
+| Older | No, upgrade to 0.1.2 |
 
 The plugin tracks one engine version at a time. `main` targets **Unreal Engine 5.8**; when the
 base moves, a `release/5.8` branch is cut and receives security fixes only.

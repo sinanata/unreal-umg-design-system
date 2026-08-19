@@ -551,7 +551,12 @@ int32 FDsTokenIO::ImportFromJson(UDsTheme& T, const FString& Json, TArray<FStrin
 			return false;
 		}
 		bool bAny = false;
-		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*Group)->Values)
+		// auto, because FJsonObject keys its map on FStringType -- UE::FSharedString in
+		// 5.8, FString on the older storage. Naming either one binds the loop variable to
+		// a converted temporary on the other, which MSVC accepts silently and clang
+		// rejects outright (-Wrange-loop-construct). Both spell the key the same way
+		// through operator*, so nothing below has to know which it got.
+		for (const auto& Pair : (*Group)->Values)
 		{
 			const TSharedPtr<FJsonObject>* Token = nullptr;
 			FString Value;

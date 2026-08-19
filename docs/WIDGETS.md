@@ -300,7 +300,7 @@ The layout behind the gallery's own section grid, and behind any inventory, pale
 
 *Extends `UWidget`.*
 
-A themed vector icon: pick a name from the 124-icon set (plus any project icons), a size preset, and a tone.
+A themed vector icon: pick a name from the 125-icon set (plus any project icons), a size preset, and a tone.
 
 Rasterized from SVG at the exact on-screen pixel size, so icons stay crisp at any DPI or UI scale.
 
@@ -654,6 +654,8 @@ The right control for a small bounded integer - stack size, party size, round co
 | `MaxValue` | `int32` | `99` |  |
 | `Step` | `int32` | `1` |  |
 | `Size` | `EDsControlSize` | `EDsControlSize::Medium` |  |
+| `ValuePrefix` | `FText` |  | Written immediately before the number, e.g. |
+| `ValueSuffix` | `FText` |  | Written immediately after the number, e.g. |
 | `AccessibleLabel` | `FText` |  | Announced with the value, e.g. |
 
 **Events:** `OnValueChanged`

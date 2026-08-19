@@ -98,6 +98,24 @@ TArrayView<const FDsGalleryPalette> DsGalleryPalettes::Get()
 	return GPalettes;
 }
 
+const FDsGalleryPalette* DsGalleryPalettes::Find(const TCHAR* Name)
+{
+	if (Name == nullptr)
+	{
+		return nullptr;
+	}
+
+	for (const FDsGalleryPalette& Palette : GPalettes)
+	{
+		if (FCString::Stricmp(Palette.Name, Name) == 0)
+		{
+			return &Palette;
+		}
+	}
+
+	return nullptr;
+}
+
 void DsGalleryPalettes::ApplyToTheme(const FDsGalleryPalette& P, UDsTheme& Theme)
 {
 	// Start from the matching built-in mood so metrics, typography, and

@@ -1,7 +1,7 @@
 # Unreal UMG Design System
 
 > Source-only Unreal Engine 5.8 plugin: design tokens with inheritance, 40+ themed
-> UMG widgets (prefix Ds), 124 runtime-rasterized SVG icons, live theming, focus
+> UMG widgets (prefix Ds), 125 runtime-rasterized SVG icons, live theming, focus
 > and screen-reader support, W3C design-token import/export. No content assets. MIT.
 > Sits under CommonUI rather than against it; CommonUI is optional and never a dependency.
 

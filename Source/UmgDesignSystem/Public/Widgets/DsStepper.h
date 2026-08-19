@@ -45,6 +45,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
 	EDsControlSize Size = EDsControlSize::Medium;
 
+	/**
+	 * Written immediately before the number, e.g. "$".
+	 *
+	 * Inside the well rather than as a label beside it, because a unit that sits
+	 * outside the control is a unit that stops belonging to the value the moment
+	 * the row is rearranged - and a bare number on a control that spends money
+	 * reads as a quantity.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
+	FText ValuePrefix;
+
+	/** Written immediately after the number, e.g. "%" or "kg". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
+	FText ValueSuffix;
+
 	/** Announced with the value, e.g. "Stack size". */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System|Accessibility")
 	FText AccessibleLabel;

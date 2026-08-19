@@ -75,7 +75,12 @@ void UDsStepper::ApplyDsStyle()
 	Buttons->Minus.Button->SetEnabled(Value > MinValue);
 	Buttons->Plus.Button->SetEnabled(Value < MaxValue);
 
-	MyValueText->SetText(FText::AsNumber(Value));
+	// The prefix and suffix ride with the number rather than being drawn beside
+	// the well, so a unit cannot be separated from the value it qualifies.
+	const FText Shown = FText::Format(LOCTEXT("StepperValue", "{0}{1}{2}"),
+		ValuePrefix, FText::AsNumber(Value), ValueSuffix);
+
+	MyValueText->SetText(Shown);
 	MyValueText->SetFont(Theme.MakeFontInfo(Theme.Body1.Size, EDsFontWeight::Bold));
 	MyValueText->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 	// Wide enough for the largest value in range, so pressing does not resize
@@ -83,8 +88,8 @@ void UDsStepper::ApplyDsStyle()
 	MyValueBox->SetMinDesiredWidth(Theme.GetSpace(EDsSpace::S8) + Theme.GetSpace(EDsSpace::S2));
 
 	const FText Announced = AccessibleLabel.IsEmpty()
-		? FText::AsNumber(Value)
-		: FText::Format(LOCTEXT("StepperA11y", "{0}, {1}"), AccessibleLabel, FText::AsNumber(Value));
+		? Shown
+		: FText::Format(LOCTEXT("StepperA11y", "{0}, {1}"), AccessibleLabel, Shown);
 	DsAccessibility::SetLabel(MyWell, Announced);
 	DsAccessibility::SetLabel(Buttons->Minus.Button, LOCTEXT("StepperDecrease", "Decrease"));
 	DsAccessibility::SetLabel(Buttons->Plus.Button, LOCTEXT("StepperIncrease", "Increase"));
