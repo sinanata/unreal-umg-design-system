@@ -264,6 +264,40 @@ enum class EDsSkeletonShape : uint8
 	Circle
 };
 
+/** Which way an icon meter or a pip fills. */
+UENUM(BlueprintType)
+enum class EDsFillDirection : uint8
+{
+	BottomToTop,
+	TopToBottom,
+	LeftToRight,
+	RightToLeft
+};
+
+/**
+ * A looping motion an icon can carry, so a state reads without a word beside
+ * it. Every one of them stops under reduced motion.
+ */
+UENUM(BlueprintType)
+enum class EDsIconMotion : uint8
+{
+	None,
+	Pulse	UMETA(ToolTip = "Swells and settles - a heartbeat, a warning"),
+	Blink	UMETA(ToolTip = "Fades out and back - searching, waiting"),
+	Spin	UMETA(ToolTip = "Turns steadily - working"),
+	Swing	UMETA(ToolTip = "Rocks about its top - a bell, an alarm"),
+	Bob		UMETA(ToolTip = "Rises and falls - take this"),
+	Shake	UMETA(ToolTip = "Jitters sideways - refused, hurt")
+};
+
+/** What a world marker does when its target leaves the screen. */
+UENUM(BlueprintType)
+enum class EDsMarkerEdge : uint8
+{
+	Hide	UMETA(ToolTip = "Gone while its target is off screen or behind the camera"),
+	Clamp	UMETA(ToolTip = "Held at the screen's edge, on the side its target is")
+};
+
 /** The input device currently driving the UI, for prompt glyphs. */
 UENUM(BlueprintType)
 enum class EDsInputDevice : uint8

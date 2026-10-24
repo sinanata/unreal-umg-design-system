@@ -47,6 +47,12 @@ public:
 	/** Scrolls the section list to the bottom (used by `Ds.Gallery end`). */
 	void ScrollGalleryToEnd();
 
+	/**
+	 * Scrolls a section to the top, found by any part of its title with the
+	 * spaces left out (`Ds.Gallery at:glass`). False when no title matches.
+	 */
+	bool ScrollGalleryToSection(const FString& SectionName);
+
 	/** Activates a palette-shelf entry by name, e.g. "Tokyo" (`Ds.Gallery tokyo`). */
 	bool ApplyPaletteByName(const FString& PaletteName);
 
@@ -93,6 +99,8 @@ private:
 	void BuildTabbedPanelsSection();
 	void BuildVerticalTabsSection();
 	void BuildMetersSection();
+	void BuildGlyphMetersSection();
+	void BuildGlassSection();
 	void BuildCardsSection();
 	void BuildBadgesSection();
 	void BuildIconsSection();
@@ -184,6 +192,9 @@ private:
 
 	/** Section titles re-tinted to text-secondary on theme change. */
 	TArray<TWeakObjectPtr<UTextBlock>> SectionTitles;
+
+	/** Each section's card, by its title, for ScrollGalleryToSection. */
+	TArray<TPair<FString, TWeakObjectPtr<UWidget>>> SectionCards;
 
 	/** Swatch hex read-outs, rewritten from their token getters on theme change. */
 	TArray<TPair<TWeakObjectPtr<UDsText>, TFunction<FLinearColor(const UDsTheme&)>>> HexBindings;

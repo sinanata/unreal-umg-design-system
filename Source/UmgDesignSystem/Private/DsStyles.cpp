@@ -9,7 +9,22 @@
 FSlateBrush FDsStyles::MakeRoundedBrush(const FLinearColor& Fill, float Radius,
 	const FLinearColor& Outline, float OutlineWidth, const FVector2f& ImageSize)
 {
-	return FSlateRoundedBoxBrush(Fill, Radius, Outline, OutlineWidth, ImageSize);
+	FSlateRoundedBoxBrush Brush(Fill, Radius, Outline, OutlineWidth, ImageSize);
+
+	// Without this a box that fades out with its panel leaves its border behind,
+	// at full strength, until the panel is collapsed.
+	Brush.OutlineSettings.bUseBrushTransparency = OutlineFadesWithWidget(Fill, Outline, OutlineWidth);
+
+	return Brush;
+}
+
+bool FDsStyles::OutlineFadesWithWidget(const FLinearColor& Fill, const FLinearColor& Outline, float OutlineWidth)
+{
+	// Both opaque: the fill's final alpha is the widget's opacity and nothing
+	// else, and an outline given it is the outline, faded.
+	const float Opaque = 1.0f - UE_KINDA_SMALL_NUMBER;
+
+	return OutlineWidth > 0.0f && Outline.A >= Opaque && Fill.A >= Opaque;
 }
 
 FSlateBrush FDsStyles::MakeCircleBrush(const FLinearColor& Fill, float Size)
@@ -516,6 +531,83 @@ FProgressBarStyle FDsStyles::MakeProgressBarStyle(const UDsTheme& T, EDsAccent A
 	Style.SetMarqueeImage(Style.FillImage);
 	Style.SetEnableFillAnimation(false);
 	return Style;
+}
+
+// ---------------------------------------------------------------------------
+// Meters - glyphs that fill, rings, pips. Every tone is a token: the empty part
+// is the secondary ink let down, the lost part the primary ink, low is danger.
+// ---------------------------------------------------------------------------
+
+FDsIconMeterStyleParams FDsStyles::MakeIconMeterParams(const UDsTheme& T, EDsAccent Accent, bool bShadow)
+{
+	FDsIconMeterStyleParams Params;
+	Params.Track = T.TextSecondary.CopyWithNewOpacity(T.TextSecondary.A * T.Metrics.MeterTrackOpacity);
+	Params.Fill = T.GetAccent(Accent).Base;
+	Params.Low = T.Danger.Base;
+	Params.Trail = T.TextPrimary.CopyWithNewOpacity(T.TextPrimary.A * T.Metrics.MeterTrailOpacity);
+	Params.Flash = T.TextPrimary;
+	Params.Shadow = bShadow ? T.Overlay : FLinearColor::Transparent;
+	Params.ShadowOffset = T.ScaleMetric(T.Metrics.MeterShadowOffset);
+	Params.MotionFast = T.GetMotionFast();
+	Params.MotionMedium = T.GetMotionMedium();
+	return Params;
+}
+
+FDsRingStyleParams FDsStyles::MakeRingParams(const UDsTheme& T, EDsAccent Accent, float Size, float Thickness)
+{
+	FDsRingStyleParams Params;
+	Params.Size = Size > 0.0f ? Size : T.ScaleMetric(T.Metrics.RingSize);
+	Params.Thickness = Thickness > 0.0f ? Thickness : T.ScaleMetric(T.Metrics.RingThickness);
+	Params.Track = T.TextSecondary.CopyWithNewOpacity(T.TextSecondary.A * T.Metrics.MeterTrackOpacity);
+	Params.Fill = T.GetAccent(Accent).Base;
+	Params.Low = T.Danger.Base;
+	Params.Cap = MakeCircleBrush(FLinearColor::White, Params.Thickness);
+	Params.Glyph.DrawAs = ESlateBrushDrawType::NoDrawType;
+	Params.GlyphTint = T.TextPrimary;
+	Params.MotionFast = T.GetMotionFast();
+	Params.MotionMedium = T.GetMotionMedium();
+	return Params;
+}
+
+FDsPipsStyleParams FDsStyles::MakePipsParams(const UDsTheme& T, EDsAccent Accent, bool bShadow)
+{
+	FDsPipsStyleParams Params;
+	Params.Gap = T.ScaleMetric(T.Metrics.PipGap);
+	Params.Off = T.TextSecondary.CopyWithNewOpacity(T.TextSecondary.A * T.Metrics.MeterTrackOpacity);
+	Params.On = T.GetAccent(Accent).Base;
+	Params.Flash = T.TextPrimary;
+	Params.Shadow = bShadow ? T.Overlay : FLinearColor::Transparent;
+	Params.ShadowOffset = T.ScaleMetric(T.Metrics.MeterShadowOffset);
+	Params.MotionFast = T.GetMotionFast();
+	Params.MotionMedium = T.GetMotionMedium();
+	return Params;
+}
+
+// ---------------------------------------------------------------------------
+// Glass - a tier's colour let through over a blur of what is behind it.
+// ---------------------------------------------------------------------------
+
+FSlateBrush FDsStyles::MakeGlassBrush(const UDsTheme& T, EDsSurfaceTier Tier, float Radius, bool bBorder,
+	float Opacity)
+{
+	const FLinearColor Colour = GetSurfaceColor(T, Tier);
+	const float Share = Opacity > 0.0f ? Opacity : T.Metrics.GlassOpacity;
+	return MakeRoundedBrush(Colour.CopyWithNewOpacity(Colour.A * Share), Radius,
+		bBorder ? T.BorderStrong : FLinearColor::Transparent,
+		bBorder ? T.BorderThin : 0.0f);
+}
+
+FSlateBrush FDsStyles::MakeGlassFallbackBrush(const UDsTheme& T, EDsSurfaceTier Tier, float Radius)
+{
+	const FLinearColor Colour = GetSurfaceColor(T, Tier);
+	return MakeRoundedBrush(Colour.CopyWithNewOpacity(Colour.A * T.Metrics.GlassFallbackOpacity), Radius);
+}
+
+FLinearColor FDsStyles::GetGlassWash(const UDsTheme& T, EDsSurfaceTier Tier, float Opacity)
+{
+	const FLinearColor Colour = GetSurfaceColor(T, Tier);
+	const float Share = Opacity > 0.0f ? Opacity : T.Metrics.GlassOpacity;
+	return Colour.CopyWithNewOpacity(Colour.A * Share);
 }
 
 // ---------------------------------------------------------------------------

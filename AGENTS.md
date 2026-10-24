@@ -7,7 +7,7 @@ repo itself.
 ## What this project is
 
 A source-only Unreal Engine 5.8 plugin (class prefix `Ds`) providing design
-tokens (`UDsTheme`), 40+ themed UMG widgets, a 125-icon SVG set, runtime
+tokens (`UDsTheme`), 40+ themed UMG widgets, a 212-icon SVG set, runtime
 theming, focus and screen-reader support, and a W3C design-token pipeline. It
 ships **no content assets**; everything is C++.
 
@@ -94,6 +94,12 @@ Three modules: `UmgDesignSystem` (runtime), `UmgDesignSystemEditor`, and
 | A one-off style | `FDsStyles::MakeButtonStyle / MakeTextStyle / MakeTextBoxStyle / MakeSliderStyle / MakeProgressBarStyle / MakeCardBrush` |
 | Register a new variant | `UDsStyleLibrary::RegisterButtonVariant` / `RegisterBadgeVariant` |
 | An icon brush for custom Slate | `UDsIconLibrary::MakeIconBrush(Name, Size, Tint)` |
+| An icon that fills (health, air, ammo) | `UDsIconMeter` - `SetPercent`, `LowThreshold`, `Motion` |
+| Time as a picture (hold, cooldown, countdown) | `UDsRing` - a ring that closes round an icon |
+| A count as a shape (stars, lives, charges) | `UDsPips` - fractional `Value` drains the last pip |
+| A widget that stays on a thing in the world | `UDsWorldMarkerLayer::AddMarker` + `SetMarkerLocation` |
+| A key or a mouse button as a picture | `UDsInputPrompt::KeyboardIcon` (`mouse_left`, `key_shift`, ...) |
+| A panel of glass over a moving picture | `UDsGlass` - a `UDsSurface` that blurs what is behind it and is lit, with no outline; `bBlurBackground = false` for a small pane or a row of them |
 | All icon names | `UDsIconLibrary::GetIconNames()` |
 | An IconName property with a dropdown | `UPROPERTY(... meta = (GetOptions = "/Script/UmgDesignSystem.DsIconLibrary.GetIconNameOptions"))` |
 | Rounded/circle brushes from tokens | `FDsStyles::MakeRoundedBrush / MakeCircleBrush` |
@@ -113,7 +119,7 @@ Three modules: `UmgDesignSystem` (runtime), `UmgDesignSystemEditor`, and
 
 ```
 UmgDesignSystem.uplugin          descriptor (EnabledByDefault, EngineVersion 5.8.0)
-Resources/Icons/*.svg            the 125-icon set (staged NonUFS at package time)
+Resources/Icons/*.svg            the 212-icon set (staged NonUFS at package time)
 Source/UmgDesignSystem/          runtime module
   Public/
     DsTypes.h                    every enum

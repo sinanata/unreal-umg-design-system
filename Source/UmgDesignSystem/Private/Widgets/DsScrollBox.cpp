@@ -197,6 +197,15 @@ void UDsScrollBox::ScrollToEnd()
 	}
 }
 
+void UDsScrollBox::ScrollWidgetIntoView(UWidget* WidgetToFind, bool bAnimate)
+{
+	if (MyScrollBox.IsValid() && WidgetToFind != nullptr)
+	{
+		MyScrollBox->ScrollDescendantIntoView(WidgetToFind->GetCachedWidget(), bAnimate,
+			EDescendantScrollDestination::TopOrLeft);
+	}
+}
+
 void UDsScrollBox::OnSlotAdded(UPanelSlot* InSlot)
 {
 	if (MyScrollBox.IsValid() && InSlot->Content)

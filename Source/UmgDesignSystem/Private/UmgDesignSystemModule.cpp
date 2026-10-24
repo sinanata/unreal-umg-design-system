@@ -182,6 +182,30 @@ namespace
 			Widget->ScrollGalleryToEnd();
 		}
 
+		// "Ds.Gallery at:glass" opens scrolled to the section whose title has
+		// that in it - the layout has to exist first, so it is asked a moment on.
+		for (const FString& Arg : Args)
+		{
+			if (Arg.StartsWith(TEXT("at:"), ESearchCase::IgnoreCase))
+			{
+				const FString Section = Arg.RightChop(3);
+				TWeakObjectPtr<UDsGalleryWidget> WeakWidget = Widget;
+				FTimerHandle ScrollTimer;
+				World->GetTimerManager().SetTimer(ScrollTimer, FTimerDelegate::CreateLambda([WeakWidget, Section]()
+					{
+						if (UDsGalleryWidget* Gallery = WeakWidget.Get())
+						{
+							if (!Gallery->ScrollGalleryToSection(Section))
+							{
+								UE_LOG(LogUmgDesignSystem, Warning,
+									TEXT("Ds.Gallery has no section with '%s' in its title."), *Section);
+							}
+						}
+					}), 0.5f, false);
+				break;
+			}
+		}
+
 		// Any other argument is tried as a palette-shelf name ("Ds.Gallery tokyo").
 		for (const FString& Arg : Args)
 		{

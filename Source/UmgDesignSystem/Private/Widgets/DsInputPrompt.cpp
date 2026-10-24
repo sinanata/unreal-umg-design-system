@@ -104,6 +104,7 @@ void UDsInputPrompt::ApplyDsStyle()
 
 	FText Label;
 	bool bUseGlyph = false;
+	FName GlyphName = GamepadIcon;
 	switch (Active)
 	{
 	case EDsInputDevice::Gamepad:
@@ -121,7 +122,16 @@ void UDsInputPrompt::ApplyDsStyle()
 		break;
 	case EDsInputDevice::KeyboardMouse:
 	default:
-		Label = KeyboardKey;
+		// A mouse button or a key with no letter is drawn, not spelled.
+		if (!KeyboardIcon.IsNone())
+		{
+			bUseGlyph = true;
+			GlyphName = KeyboardIcon;
+		}
+		else
+		{
+			Label = KeyboardKey;
+		}
 		break;
 	}
 
@@ -131,13 +141,17 @@ void UDsInputPrompt::ApplyDsStyle()
 	MyLabel->SetVisibility(bUseGlyph ? EVisibility::Collapsed : EVisibility::Visible);
 
 	const float GlyphSize = Theme.GetIconSize(EDsIconSize::SM);
-	GlyphBrush = UDsIconLibrary::MakeIconBrush(GamepadIcon, GlyphSize, Theme.TextPrimary);
+	GlyphBrush = UDsIconLibrary::MakeIconBrush(GlyphName, GlyphSize, Theme.TextPrimary);
 	MyGlyph->SetImage(&GlyphBrush);
 	MyGlyphBox->SetWidthOverride(GlyphSize);
 	MyGlyphBox->SetHeightOverride(GlyphSize);
 	MyGlyphBox->SetVisibility(bUseGlyph ? EVisibility::Visible : EVisibility::Collapsed);
 
-	DsAccessibility::SetLabel(MyChip, bUseGlyph ? FText::FromName(GamepadIcon) : Label);
+	// A glyph is announced by the key's own text where there is one: "E", not
+	// the name of a picture.
+	DsAccessibility::SetLabel(MyChip, !bUseGlyph ? Label
+		: (Active == EDsInputDevice::KeyboardMouse && !KeyboardKey.IsEmpty()) ? KeyboardKey
+		: FText::FromName(GlyphName));
 	DsAccessibility::SetChildrenAccessible(MyChip, false);
 }
 
@@ -165,6 +179,24 @@ void UDsInputPrompt::SetKeys(FText InKeyboardKey, FText InGamepadKey, FName InGa
 	GamepadKey = InGamepadKey;
 	GamepadIcon = InGamepadIcon;
 	ApplyDsStyle();
+}
+
+void UDsInputPrompt::SetKeyboardIcon(FName InKeyboardIcon)
+{
+	if (KeyboardIcon != InKeyboardIcon)
+	{
+		KeyboardIcon = InKeyboardIcon;
+		ApplyDsStyle();
+	}
+}
+
+void UDsInputPrompt::SetKeyboardKey(FText InKeyboardKey)
+{
+	if (!KeyboardKey.EqualTo(InKeyboardKey))
+	{
+		KeyboardKey = InKeyboardKey;
+		ApplyDsStyle();
+	}
 }
 
 void UDsInputPrompt::SynchronizeProperties()

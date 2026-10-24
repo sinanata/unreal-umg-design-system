@@ -37,6 +37,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System")
 	FText KeyboardKey;
 
+	/**
+	 * A glyph shown on keyboard and mouse instead of KeyboardKey: a mouse
+	 * button ("mouse_left", "mouse_right", "mouse_wheel") or a key that has no
+	 * letter ("key_shift", "key_space", "key_enter", "key_tab"). A picture of
+	 * the button reads in any language, where "LMB" is an abbreviation somebody
+	 * has to know. None keeps the text.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System",
+		meta = (GetOptions = "/Script/UmgDesignSystem.DsIconLibrary.GetIconNameOptions"))
+	FName KeyboardIcon = NAME_None;
+
 	/** Icon shown on a gamepad. The set carries gamepad, dpad, and joystick. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Design System",
 		meta = (GetOptions = "/Script/UmgDesignSystem.DsIconLibrary.GetIconNameOptions"))
@@ -70,6 +81,14 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void SetKeys(FText InKeyboardKey, FText InGamepadKey, FName InGamepadIcon);
+
+	/** The keyboard-and-mouse form as a glyph. None goes back to KeyboardKey's text. */
+	UFUNCTION(BlueprintCallable, Category = "Design System")
+	void SetKeyboardIcon(FName InKeyboardIcon);
+
+	/** The keyboard-and-mouse form as text, leaving the gamepad form alone. */
+	UFUNCTION(BlueprintCallable, Category = "Design System")
+	void SetKeyboardKey(FText InKeyboardKey);
 
 	// UWidget interface
 	virtual void SynchronizeProperties() override;

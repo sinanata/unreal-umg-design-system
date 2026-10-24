@@ -75,6 +75,85 @@ struct UMGDESIGNSYSTEM_API FDsRangeSliderStyleParams
 	FDsFocusRingParams Focus;
 };
 
+/** Everything SDsIconMeter needs to paint: the glyph, its colours, its pace. */
+struct UMGDESIGNSYSTEM_API FDsIconMeterStyleParams
+{
+	/** The glyph, as a vector brush already sized to Size. */
+	FSlateBrush Glyph;
+
+	/** The glyph's edge, in Slate units. */
+	float Size = 24.0f;
+
+	/** The empty glyph, drawn whole under the fill. */
+	FLinearColor Track = FLinearColor::White;
+
+	/** The filled part. */
+	FLinearColor Fill = FLinearColor::White;
+
+	/** The filled part while the meter is at or under its low threshold. */
+	FLinearColor Low = FLinearColor::White;
+
+	/** What was lost a moment ago, between the old level and the new, before it drains. */
+	FLinearColor Trail = FLinearColor::White;
+
+	/** What the fill is lifted toward for an instant when it rises. */
+	FLinearColor Flash = FLinearColor::White;
+
+	/** A copy of the glyph set just under it, so it reads over a bright picture. Transparent for none. */
+	FLinearColor Shadow = FLinearColor::Transparent;
+
+	float ShadowOffset = 0.0f;
+
+	/** Seconds. Zero collapses every animation to a state change (reduced motion). */
+	float MotionFast = 0.0f;
+	float MotionMedium = 0.0f;
+};
+
+/** Everything SDsRing needs to paint a radial progress. */
+struct UMGDESIGNSYSTEM_API FDsRingStyleParams
+{
+	FLinearColor Track = FLinearColor::White;
+	FLinearColor Fill = FLinearColor::White;
+	FLinearColor Low = FLinearColor::White;
+
+	/** A round dot, drawn at each end of the arc so the stroke has round caps. */
+	FSlateBrush Cap;
+
+	/** Outer diameter and stroke width, in Slate units. */
+	float Size = 40.0f;
+	float Thickness = 4.0f;
+
+	/** The glyph in the ring's middle, already sized to GlyphSize. NoDrawType for a bare ring. */
+	FSlateBrush Glyph;
+	float GlyphSize = 0.0f;
+	FLinearColor GlyphTint = FLinearColor::White;
+
+	float MotionFast = 0.0f;
+	float MotionMedium = 0.0f;
+};
+
+/** Everything SDsPips needs to paint a row of glyphs that light one by one. */
+struct UMGDESIGNSYSTEM_API FDsPipsStyleParams
+{
+	FSlateBrush Glyph;
+
+	float Size = 20.0f;
+	float Gap = 3.0f;
+
+	/** A pip that is not lit, and one that is. */
+	FLinearColor Off = FLinearColor::White;
+	FLinearColor On = FLinearColor::White;
+
+	/** What a pip flashes toward as it lights. */
+	FLinearColor Flash = FLinearColor::White;
+
+	FLinearColor Shadow = FLinearColor::Transparent;
+	float ShadowOffset = 0.0f;
+
+	float MotionFast = 0.0f;
+	float MotionMedium = 0.0f;
+};
+
 /** Everything UDsTabs needs to dress a segmented tab strip or a side nav. */
 struct UMGDESIGNSYSTEM_API FDsTabsStyleParams
 {
@@ -132,10 +211,32 @@ struct UMGDESIGNSYSTEM_API FDsTabsStyleParams
  */
 struct UMGDESIGNSYSTEM_API FDsStyles
 {
-	/** Rounded-rectangle brush: the workhorse behind every Ds surface. */
+	/**
+	 * Rounded-rectangle brush: the workhorse behind every Ds surface.
+	 *
+	 * Its outline fades with the widget that draws it wherever Slate can be
+	 * made to do that (see OutlineFadesWithWidget).
+	 */
 	static FSlateBrush MakeRoundedBrush(const FLinearColor& Fill, float Radius,
 		const FLinearColor& Outline = FLinearColor::Transparent, float OutlineWidth = 0.0f,
 		const FVector2f& ImageSize = FVector2f::ZeroVector);
+
+	/**
+	 * Whether a box of these colours has its outline follow its widget's
+	 * opacity.
+	 *
+	 * Slate draws a rounded box's outline at the outline colour's own alpha,
+	 * whatever the widget's render opacity or tint is: a chip faded out with
+	 * its panel keeps a full-strength border round nothing. The one switch the
+	 * engine has (FSlateBrushOutlineSettings::bUseBrushTransparency) replaces
+	 * the outline's alpha with the fill's final alpha - which is the widget's
+	 * opacity exactly when the fill and the outline are both opaque. So that is
+	 * when it is used. A hairline over a clear or tinted fill, and a tinted
+	 * hairline, keep the engine's behaviour: with the switch the first would
+	 * vanish and the second would be drawn solid. Fade those by collapsing
+	 * them, or draw the frame yourself (SDsGlassPane does).
+	 */
+	static bool OutlineFadesWithWidget(const FLinearColor& Fill, const FLinearColor& Outline, float OutlineWidth);
 
 	/** Circle brush (radius = half of Size). */
 	static FSlateBrush MakeCircleBrush(const FLinearColor& Fill, float Size);
@@ -200,6 +301,38 @@ struct UMGDESIGNSYSTEM_API FDsStyles
 
 	/** The focus ring's tokens, ready for raw paint code. */
 	static FDsFocusRingParams MakeFocusRingParams(const UDsTheme& Theme);
+
+	// ---------- Meters ----------
+
+	/** Colours and pace for an icon meter. The caller supplies the glyph and its size. */
+	static FDsIconMeterStyleParams MakeIconMeterParams(const UDsTheme& Theme, EDsAccent Accent,
+		bool bShadow = false);
+
+	/** Size and Thickness <= 0 take the metrics. */
+	static FDsRingStyleParams MakeRingParams(const UDsTheme& Theme, EDsAccent Accent,
+		float Size = -1.0f, float Thickness = -1.0f);
+
+	/** Colours, gap and pace for a row of pips. The caller supplies the glyph and its size. */
+	static FDsPipsStyleParams MakePipsParams(const UDsTheme& Theme, EDsAccent Accent,
+		bool bShadow = false);
+
+	// ---------- Glass ----------
+
+	/**
+	 * A glass pane's own brush: its tier's colour let through at the glass
+	 * opacity, a strong hairline for the edge. Opacity <= 0 takes the metric.
+	 */
+	static FSlateBrush MakeGlassBrush(const UDsTheme& Theme, EDsSurfaceTier Tier, float Radius,
+		bool bBorder, float Opacity = -1.0f);
+
+	/**
+	 * What goes under a glass pane where the background cannot be blurred: more
+	 * of its tier's colour, at the theme's fallback opacity - never opaque.
+	 */
+	static FSlateBrush MakeGlassFallbackBrush(const UDsTheme& Theme, EDsSurfaceTier Tier, float Radius);
+
+	/** A glass pane's wash: its tier's colour at the glass opacity. Opacity <= 0 takes the metric. */
+	static FLinearColor GetGlassWash(const UDsTheme& Theme, EDsSurfaceTier Tier, float Opacity = -1.0f);
 
 	// ---------- Surfaces ----------
 

@@ -6,6 +6,7 @@
 #include "DsTheme.h"
 #include "DsTokenIO.h"
 #include "Misc/AutomationTest.h"
+#include "Widgets/DsSurface.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -248,6 +249,84 @@ bool FDsTokenIoTest::RunTest(const FString& Parameters)
 	const FString Css = FDsTokenIO::ExportToCss(*Source);
 	TestTrue(TEXT("CSS declares custom properties"), Css.Contains(TEXT("--ds-primary:")));
 	TestTrue(TEXT("CSS carries primitives"), Css.Contains(TEXT("--ds-brand-orange:")));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Glass is seen through, at every quality, and has no outline.
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDsGlassTest,
+	"UmgDesignSystem.Styles.Glass", DsTest::Flags)
+
+bool FDsGlassTest::RunTest(const FString& Parameters)
+{
+	UDsTheme* Theme = DsTest::MakeTheme();
+
+	// The wash is the tier's colour, let through.
+	const FLinearColor Tier = FDsStyles::GetSurfaceColor(*Theme, EDsSurfaceTier::Elevated);
+	const FLinearColor Wash = FDsStyles::GetGlassWash(*Theme, EDsSurfaceTier::Elevated);
+
+	TestTrue(TEXT("The wash keeps its tier's colour"),
+		FMath::IsNearlyEqual(Wash.R, Tier.R) && FMath::IsNearlyEqual(Wash.G, Tier.G) && FMath::IsNearlyEqual(Wash.B, Tier.B));
+	TestTrue(TEXT("The wash is let through"), Wash.A < Tier.A);
+	TestEqual(TEXT("An opacity asked for is the opacity given"),
+		FDsStyles::GetGlassWash(*Theme, EDsSurfaceTier::Elevated, 0.25f).A, Tier.A * 0.25f);
+
+	// Where the background cannot be blurred, more of the colour goes under the
+	// pane - and the two together are still not a card.
+	const FSlateBrush Fallback = FDsStyles::MakeGlassFallbackBrush(*Theme, EDsSurfaceTier::Elevated, 8.0f);
+	const float Under = Fallback.TintColor.GetSpecifiedColor().A;
+	const float Together = 1.0f - (1.0f - Under) * (1.0f - Wash.A);
+
+	TestTrue(TEXT("The fallback is not opaque"), Under < 1.0f);
+	TestTrue(TEXT("A pane over its fallback is still seen through"), Together < 0.97f);
+	TestTrue(TEXT("...and is more of its colour than a blurred pane"), Together > Wash.A);
+
+	// The light on it is a metric, and on by default.
+	TestTrue(TEXT("Glass is lit by default"), Theme->Metrics.GlassGloss > 0.0f);
+
+	// A pane has no outline unless one is asked for.
+	const UDsGlass* Glass = NewObject<UDsGlass>(GetTransientPackage(), NAME_None, RF_Transient);
+	TestFalse(TEXT("Glass has no hairline by default"), Glass->bBorder);
+	TestTrue(TEXT("Glass blurs what is behind it by default"), Glass->bBlurBackground);
+
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// A box's outline goes with its widget's opacity wherever Slate allows it.
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDsOutlineFadeTest,
+	"UmgDesignSystem.Styles.OutlineFadesWithWidget", DsTest::Flags)
+
+bool FDsOutlineFadeTest::RunTest(const FString& Parameters)
+{
+	UDsTheme* Theme = DsTest::MakeTheme();
+
+	// An opaque chip with an opaque hairline: a key, a field, a filled button.
+	const FSlateBrush Chip = FDsStyles::MakeRoundedBrush(Theme->SurfaceElevated, Theme->RadiusSM,
+		Theme->BorderStrong, Theme->BorderThin);
+
+	TestTrue(TEXT("An opaque box's outline fades with its widget"), Chip.OutlineSettings.bUseBrushTransparency);
+
+	// No outline at all: the switch would draw one, in the outline colour's rgb.
+	const FSlateBrush Plain = FDsStyles::MakeRoundedBrush(Theme->SurfaceElevated, Theme->RadiusSM);
+
+	TestFalse(TEXT("A box with no outline is given none"), Plain.OutlineSettings.bUseBrushTransparency);
+
+	// A hairline round nothing: with the switch it would take the fill's alpha, and be gone.
+	const FSlateBrush Frame = FDsStyles::MakeRoundedBrush(FLinearColor::Transparent, Theme->RadiusSM,
+		Theme->FocusRing, Theme->BorderThin);
+
+	TestFalse(TEXT("A hairline round a clear fill keeps its own alpha"), Frame.OutlineSettings.bUseBrushTransparency);
+
+	// A tinted hairline: with the switch it would be drawn solid.
+	const FSlateBrush Knob = FDsStyles::MakeRoundedBrush(Theme->KnobFill, 8.0f, Theme->KnobRing, Theme->BorderThin);
+
+	TestFalse(TEXT("A tinted hairline keeps its own alpha"), Knob.OutlineSettings.bUseBrushTransparency);
+
 	return true;
 }
 

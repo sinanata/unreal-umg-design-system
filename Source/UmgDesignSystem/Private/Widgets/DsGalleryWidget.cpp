@@ -31,12 +31,17 @@
 #include "Widgets/DsDropdown.h"
 #include "Widgets/DsGalleryPalettes.h"
 #include "Widgets/DsIcon.h"
+#include "Widgets/DsIconMeter.h"
+#include "Widgets/DsInputPrompt.h"
+#include "Widgets/DsPips.h"
 #include "Widgets/DsProgressBar.h"
 #include "Widgets/DsRangeSlider.h"
+#include "Widgets/DsRing.h"
 #include "Widgets/DsScrollBox.h"
 #include "Widgets/DsSearchBox.h"
 #include "Widgets/DsSlider.h"
 #include "Widgets/DsSpinner.h"
+#include "Widgets/DsSurface.h"
 #include "Widgets/DsTabs.h"
 #include "Widgets/DsText.h"
 #include "Widgets/DsTextArea.h"
@@ -69,6 +74,25 @@ void UDsGalleryWidget::ScrollGalleryToEnd()
 	{
 		Sections->ScrollToEnd();
 	}
+}
+
+bool UDsGalleryWidget::ScrollGalleryToSection(const FString& SectionName)
+{
+	const FString Wanted = SectionName.Replace(TEXT(" "), TEXT(""));
+	if (!Sections || Wanted.IsEmpty())
+	{
+		return false;
+	}
+
+	for (const TPair<FString, TWeakObjectPtr<UWidget>>& Card : SectionCards)
+	{
+		if (Card.Value.IsValid() && Card.Key.Replace(TEXT(" "), TEXT("")).Contains(Wanted, ESearchCase::IgnoreCase))
+		{
+			Sections->ScrollWidgetIntoView(Card.Value.Get());
+			return true;
+		}
+	}
+	return false;
 }
 
 bool UDsGalleryWidget::ApplyPaletteByName(const FString& PaletteName)
@@ -153,6 +177,8 @@ void UDsGalleryWidget::BuildContent()
 	BuildTabbedPanelsSection();
 	BuildVerticalTabsSection();
 	BuildMetersSection();
+	BuildGlyphMetersSection();
+	BuildGlassSection();
 	BuildCardsSection();
 	BuildBadgesSection();
 	BuildIconsSection();
@@ -219,6 +245,7 @@ UVerticalBox* UDsGalleryWidget::BeginSection(const FString& Label, float Width)
 		// short cards read as surface instead of leaving page-bg voids.
 		AddedSlot->SetVerticalAlignment(VAlign_Fill);
 	}
+	SectionCards.Emplace(Label, Box);
 	return CurrentSection;
 }
 
@@ -882,6 +909,121 @@ void UDsGalleryWidget::BuildMetersSection()
 	AddVerticalMeter(LOCTEXT("VMeterHP", "HP"), EDsAccent::Primary, 0.76f);
 	AddVerticalMeter(LOCTEXT("VMeterMana", "MANA"), EDsAccent::Secondary, 0.42f);
 	AddVerticalMeter(LOCTEXT("VMeterRage", "RAGE"), EDsAccent::Danger, 0.58f);
+}
+
+void UDsGalleryWidget::BuildGlyphMetersSection()
+{
+	BeginSection(TEXT("Icon Meters, Rings & Pips"), 460.0f);
+
+	const auto AddCell = [](UHorizontalBox* Row, UWidget* Widget, float RightPad = 20.0f)
+	{
+		if (UHorizontalBoxSlot* AddedSlot = Row->AddChildToHorizontalBox(Widget))
+		{
+			AddedSlot->SetVerticalAlignment(VAlign_Center);
+			AddedSlot->SetPadding(FMargin(0.0f, 0.0f, RightPad, 0.0f));
+		}
+	};
+
+	// Glyphs that fill: the shape says what, the level says how much.
+	UHorizontalBox* Meters = AddRow(8.0f);
+	const auto AddMeter = [this, Meters, &AddCell](FName Icon, EDsAccent Accent, float Percent, float Low)
+	{
+		UDsIconMeter* Meter = WidgetTree->ConstructWidget<UDsIconMeter>(UDsIconMeter::StaticClass());
+		Meter->Icon = Icon;
+		Meter->Accent = Accent;
+		Meter->Size = EDsIconSize::XL;
+		Meter->Percent = Percent;
+		Meter->LowThreshold = Low;
+		AddCell(Meters, Meter);
+	};
+	AddMeter(TEXT("heart"), EDsAccent::Danger, 0.76f, 0.0f);
+	AddMeter(TEXT("bubbles"), EDsAccent::Secondary, 0.42f, 0.0f);
+	AddMeter(TEXT("magazine"), EDsAccent::Warning, 0.6f, 0.0f);
+	AddMeter(TEXT("shield"), EDsAccent::Primary, 1.0f, 0.0f);
+	AddMeter(TEXT("heart"), EDsAccent::Danger, 0.16f, 0.25f);
+
+	// Rings: time, with a glyph that says what the time is for.
+	UHorizontalBox* Rings = AddRow(16.0f);
+	const auto AddRing = [this, Rings, &AddCell](FName Icon, EDsAccent Accent, float Percent, bool bSpin, bool bDrain)
+	{
+		UDsRing* Ring = WidgetTree->ConstructWidget<UDsRing>(UDsRing::StaticClass());
+		Ring->Icon = Icon;
+		Ring->Accent = Accent;
+		Ring->Percent = Percent;
+		Ring->bIndeterminate = bSpin;
+		Ring->bCounterClockwise = bDrain;
+		Ring->LowThreshold = bDrain ? 0.2f : 0.0f;
+		AddCell(Rings, Ring);
+	};
+	AddRing(TEXT("parachute"), EDsAccent::Primary, 0.35f, false, false);
+	AddRing(TEXT("clock"), EDsAccent::Secondary, 0.72f, false, false);
+	AddRing(TEXT("refresh"), EDsAccent::Tertiary, 0.0f, true, false);
+	AddRing(TEXT("hourglass"), EDsAccent::Warning, 0.14f, false, true);
+
+	// Pips: a count read as a shape, and a fraction that makes the row a timer.
+	UHorizontalBox* Pips = AddRow(16.0f);
+	const auto AddPips = [this, Pips, &AddCell](FName Icon, EDsAccent Accent, float Value, EDsIconMotion Motion)
+	{
+		UDsPips* Row = WidgetTree->ConstructWidget<UDsPips>(UDsPips::StaticClass());
+		Row->Icon = Icon;
+		Row->Accent = Accent;
+		Row->Value = Value;
+		Row->Motion = Motion;
+		AddCell(Pips, Row);
+	};
+	AddPips(TEXT("star"), EDsAccent::Warning, 3.0f, EDsIconMotion::None);
+	AddPips(TEXT("star"), EDsAccent::Warning, 2.4f, EDsIconMotion::Blink);
+	AddPips(TEXT("fist"), EDsAccent::Danger, 4.0f, EDsIconMotion::None);
+
+	// Keys and buttons as pictures: a mouse button reads in any language.
+	UHorizontalBox* Keys = AddRow(16.0f);
+	const auto AddKey = [this, Keys, &AddCell](const FText& Key, FName Icon)
+	{
+		UDsInputPrompt* Prompt = WidgetTree->ConstructWidget<UDsInputPrompt>(UDsInputPrompt::StaticClass());
+		Prompt->KeyboardKey = Key;
+		Prompt->KeyboardIcon = Icon;
+		Prompt->bOverrideDevice = true;
+		Prompt->Device = EDsInputDevice::KeyboardMouse;
+		AddCell(Keys, Prompt, 8.0f);
+	};
+	AddKey(LOCTEXT("KeyE", "E"), NAME_None);
+	AddKey(LOCTEXT("KeyLeftMouse", "Left mouse button"), TEXT("mouse_left"));
+	AddKey(LOCTEXT("KeyRightMouse", "Right mouse button"), TEXT("mouse_right"));
+	AddKey(LOCTEXT("KeyWheel", "Mouse wheel"), TEXT("mouse_wheel"));
+	AddKey(LOCTEXT("KeySpace", "Space"), TEXT("key_space"));
+	AddKey(LOCTEXT("KeyShift", "Shift"), TEXT("key_shift"));
+}
+
+void UDsGalleryWidget::BuildGlassSection()
+{
+	BeginSection(TEXT("Glass"), 360.0f);
+
+	// A strip of the accents, and a pane of glass over it: what is behind
+	// shows through, blurred, under a wash of the surface.
+	UOverlay* Stack = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+	CurrentSection->AddChildToVerticalBox(Stack)->SetPadding(FMargin(0.0f, 8.0f, 0.0f, 0.0f));
+
+	UHorizontalBox* Behind = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Behind->AddChildToHorizontalBox(MakeChromeBox(82.0f, 120.0f, 0.0f, [](const UDsTheme& T) { return T.Primary.Base; }));
+	Behind->AddChildToHorizontalBox(MakeChromeBox(82.0f, 120.0f, 0.0f, [](const UDsTheme& T) { return T.Secondary.Base; }));
+	Behind->AddChildToHorizontalBox(MakeChromeBox(82.0f, 120.0f, 0.0f, [](const UDsTheme& T) { return T.Warning.Base; }));
+	Behind->AddChildToHorizontalBox(MakeChromeBox(82.0f, 120.0f, 0.0f, [](const UDsTheme& T) { return T.Danger.Base; }));
+	Stack->AddChildToOverlay(Behind);
+
+	UDsGlass* Glass = WidgetTree->ConstructWidget<UDsGlass>(UDsGlass::StaticClass());
+	Glass->Radius = EDsRadius::LG;
+	UVerticalBox* Words = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	Words->AddChildToVerticalBox(MakeText(EDsTextRole::H3, LOCTEXT("GlassTitle", "A pane of glass")));
+	Words->AddChildToVerticalBox(MakeText(EDsTextRole::Body2,
+		LOCTEXT("GlassBody", "For a panel over a moving picture."), EDsTextTone::Secondary));
+	Glass->SetContent(Words);
+
+	if (UOverlaySlot* GlassSlot = Stack->AddChildToOverlay(Glass))
+	{
+		GlassSlot->SetHorizontalAlignment(HAlign_Fill);
+		GlassSlot->SetVerticalAlignment(VAlign_Center);
+		GlassSlot->SetPadding(FMargin(24.0f, 0.0f));
+	}
 }
 
 void UDsGalleryWidget::BuildBadgesSection()

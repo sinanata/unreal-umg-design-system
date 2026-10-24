@@ -116,6 +116,63 @@ struct UMGDESIGNSYSTEM_API FDsMetrics
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sliders", meta = (ClampMin = "1"))
 	float ScrollBarThickness = 8.0f;
 
+	// ---------- Meters ----------
+
+	/** How much of its ink the empty part of an icon meter, a ring or a pip keeps. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Meters",
+		meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float MeterTrackOpacity = 0.34f;
+
+	/** How much of its ink the part of an icon meter that was just lost keeps while it lingers. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Meters",
+		meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float MeterTrailOpacity = 0.85f;
+
+	/** How far under a meter its shadow copy sits, for meters drawn over a game's picture. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Meters", meta = (ClampMin = "0"))
+	float MeterShadowOffset = 1.5f;
+
+	/** A ring's outer diameter and the width of its stroke. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Meters", meta = (ClampMin = "1"))
+	float RingSize = 40.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Meters", meta = (ClampMin = "1"))
+	float RingThickness = 4.0f;
+
+	/** How much of the space inside a ring's stroke the glyph in its middle takes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Meters",
+		meta = (ClampMin = "0.1", ClampMax = "1.0"))
+	float RingGlyphShare = 0.7f;
+
+	/** The gap between two pips. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Meters", meta = (ClampMin = "0"))
+	float PipGap = 3.0f;
+
+	// ---------- Glass ----------
+
+	/** How strongly a glass surface blurs what is behind it. Zero is a plain translucent pane. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glass", meta = (ClampMin = "0", ClampMax = "100"))
+	float GlassBlurStrength = 12.0f;
+
+	/** How much of its tier's colour a glass surface lays over the blur. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glass",
+		meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float GlassOpacity = 0.74f;
+
+	/**
+	 * How much more of its tier's colour goes under a pane where the background
+	 * cannot be blurred, to keep what is on it readable. Under one, so glass is
+	 * seen through at every quality: an opaque fallback is a card, not glass.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glass",
+		meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float GlassFallbackOpacity = 0.5f;
+
+	/** How strong the light on a pane of glass is: the sky on its top, the shade at its foot, its lit edge. Zero is a flat wash. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glass",
+		meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float GlassGloss = 1.0f;
+
 	// ---------- Navigation ----------
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Navigation", meta = (ClampMin = "1"))

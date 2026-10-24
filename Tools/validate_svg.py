@@ -32,6 +32,11 @@ NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 # Anything that reads as white; the tint multiplies, so only white passes through.
 WHITE = {"white", "#fff", "#ffffff", "#FFF", "#FFFFFF"}
 MAX_BYTES = 16 * 1024
+# The set is drawn to one hand: a 24-unit box, and lines no thinner than a
+# detail and no fatter than a handle. A script cannot judge a drawing, but it
+# can hold the two rules that make icons from different sittings sit together.
+GRID = 24.0
+STROKE_RANGE = (1.0, 5.0)
 
 
 def check(path: Path) -> list[str]:
@@ -65,6 +70,10 @@ def check(path: Path) -> list[str]:
                 width, height = float(parts[2]), float(parts[3])
                 if abs(width - height) > 0.01:
                     problems.append(f"viewBox is {width}x{height}; icons must be square")
+                elif abs(width - GRID) > 0.01:
+                    problems.append(
+                        f"viewBox is {width:g} units; the set is drawn on a {GRID:g}-unit box "
+                        "so that one stroke weight means one thing")
             except ValueError:
                 problems.append(f"viewBox '{box}' has non-numeric values")
 
@@ -83,6 +92,15 @@ def check(path: Path) -> list[str]:
             value = element.get(attribute)
             if value and value.lower() != "none":
                 paints.add(value)
+        weight = element.get("stroke-width")
+        if weight and element.get("stroke", "none").lower() != "none":
+            try:
+                if not STROKE_RANGE[0] <= float(weight) <= STROKE_RANGE[1]:
+                    problems.append(
+                        f"stroke-width {weight} is outside {STROKE_RANGE[0]:g}-{STROKE_RANGE[1]:g}; "
+                        "a line that thin vanishes at 16px and one that fat is a shape")
+            except ValueError:
+                problems.append(f"stroke-width '{weight}' is not a number")
         style = element.get("style", "")
         for match in re.finditer(r"(?:fill|stroke)\s*:\s*([^;]+)", style):
             value = match.group(1).strip()

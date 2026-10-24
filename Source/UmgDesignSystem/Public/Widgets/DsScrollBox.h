@@ -58,6 +58,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Design System")
 	void ScrollToEnd();
 
+	/** Brings a widget somewhere inside the region to its top. Takes effect on the next layout. */
+	UFUNCTION(BlueprintCallable, Category = "Design System")
+	void ScrollWidgetIntoView(UWidget* WidgetToFind, bool bAnimate = false);
+
 	// UWidget interface
 	virtual void SynchronizeProperties() override;
 	virtual void ReleaseSlateResources(bool bReleaseChildren) override;

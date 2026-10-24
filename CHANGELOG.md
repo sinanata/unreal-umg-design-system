@@ -3,6 +3,71 @@
 All notable changes to this project will be documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **`UDsIconMeter` - an icon that fills.** The glyph is drawn whole and dim, and
+  again in its accent, clipped to how full it is: a heart that drains, a magazine
+  that empties. The level eases to its target, what was just lost lingers for a
+  beat in a paler tone, and under `LowThreshold` the glyph takes the danger tone
+  and beats. `GlyphStart` / `GlyphEnd` say where the artwork sits in its box, so
+  "half" is half of the heart rather than half of the square round it.
+- **`UDsRing` - time as a picture.** A ring that closes clockwise round an icon:
+  a hold, a cooldown, a countdown. `bCounterClockwise` drains it instead;
+  `bIndeterminate` turns it when the length of the wait is not known.
+- **`UDsPips` - a count as a shape.** A row of one glyph lit from the left. The
+  value may be fractional and the pip it lands in is part filled, so the row can
+  run down like a timer. Lit pips can carry a motion; unlit ones never move.
+- **`UDsWorldMarkerLayer` - widgets that stay on things in the world.** Add any
+  widget as a marker, give it a world location, and the layer projects it through
+  the owning player's camera every frame and follows it with a critically damped
+  step. Off screen a marker is hidden or held at the edge with its bearing
+  reported, which is the difference between a prompt and a guide.
+- **`UDsGlass` - a surface made of glass.** What is behind it shows through,
+  blurred, under a wash of its tier's colour - and it is lit: the sky on its upper
+  part, the shade at its foot and a line of light along its top, where a border
+  would have been (`SDsGlassPane`, four quads a pane). No outline by default. A
+  `UDsSurface` in every other respect, so a panel becomes glass by changing its
+  class. `bBlurBackground` off is the same lit pane without the pass, for a slot,
+  a chip or a row of them. Where the background cannot be blurred a pane takes a
+  little more of its colour (`GlassFallbackOpacity`) and stays see-through: it
+  never becomes an opaque card. `GlassGloss` is how strong the light is.
+- **`UDsInputPrompt::KeyboardIcon`** draws a mouse button or a letterless key
+  instead of spelling it (`mouse_left`, `key_shift`).
+- **`EDsIconMotion`** - Pulse, Blink, Spin, Swing, Bob, Shake - so a state can be
+  read from how an icon moves. Every one of them stops under reduced motion.
+- **Eighty-seven icons** for what a game says without words: using the world,
+  locks and the law, the body, vehicles, weapons and kit, places and work, keys
+  and mouse buttons. The set is 212. `ear` (something was heard), `siren_off` (a
+  chase called off: the dome hollow, the slash across it -- a slash over a solid
+  glyph is lost in it) and `home_occupied` (somebody is at home) are the last three.
+- `DsMotion` (public): the fill rectangle, the damped follow and the edge clamp as
+  pure functions, with tests that state them as numbers.
+- `FDsMetrics` gained the meter, ring, pip and glass tokens.
+
+### Fixed
+
+- **A box's outline fades with its widget.** Slate draws a rounded box's outline
+  at the outline colour's own alpha whatever the widget's render opacity or tint
+  is, so a key chip, a field or a filled button faded out with its panel kept a
+  full-strength border round nothing until the panel was collapsed.
+  `FDsStyles::MakeRoundedBrush` now sets the engine's one switch for it
+  (`bUseBrushTransparency`) wherever that is exact - an opaque fill with an
+  opaque outline (`FDsStyles::OutlineFadesWithWidget`). A hairline over a clear
+  or tinted fill, and a tinted hairline, are unchanged: collapse those when they
+  are gone, or draw the frame yourself.
+
+### Changed
+
+- **Every icon was redrawn to one hand**: a 24-unit box, 2-unit lines with round
+  caps and joins, solids for things with mass and outlines for frames and signs.
+  Every name the set had is still there, and each still means what it meant, with
+  two pictures changed because they said what another icon already said: `speak`
+  is a speech bubble (it was `sound`'s loudspeaker again) and `fire` is a fire on
+  its logs (it was `flame` again). See [docs/ICONS.md](docs/ICONS.md).
+- `Tools/validate_svg.py` also holds the 24-unit box and the stroke weights.
+
 ## [0.1.2] - 2026-08-19
 
 ### Added

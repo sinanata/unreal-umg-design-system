@@ -34,6 +34,7 @@ A widget whose event comes from the stock widget underneath it (`DsSlider`,
 - [UDsGalleryWidget](#udsgallerywidget)
 - [UDsGrid](#udsgrid)
 - [UDsIcon](#udsicon)
+- [UDsIconMeter](#udsiconmeter)
 - [UDsInputPrompt](#udsinputprompt)
 - [UDsItemSlot](#udsitemslot)
 - [UDsListRow](#udslistrow) (abstract)
@@ -41,8 +42,10 @@ A widget whose event comes from the stock widget underneath it (`DsSlider`,
 - [UDsTileView](#udstileview)
 - [UDsModal](#udsmodal)
 - [UDsPagination](#udspagination)
+- [UDsPips](#udspips)
 - [UDsProgressBar](#udsprogressbar)
 - [UDsRangeSlider](#udsrangeslider)
+- [UDsRing](#udsring)
 - [UDsScrollBox](#udsscrollbox)
 - [UDsSearchBox](#udssearchbox)
 - [UDsSettingRow](#udssettingrow)
@@ -54,6 +57,7 @@ A widget whose event comes from the stock widget underneath it (`DsSlider`,
 - [UDsStepper](#udsstepper)
 - [UDsSurface](#udssurface)
 - [UDsScreen](#udsscreen)
+- [UDsGlass](#udsglass)
 - [UDsTabs](#udstabs)
 - [UDsText](#udstext)
 - [UDsTextArea](#udstextarea)
@@ -63,6 +67,7 @@ A widget whose event comes from the stock widget underneath it (`DsSlider`,
 - [UDsToggle](#udstoggle)
 - [UDsCheckBox](#udscheckbox)
 - [UDsRadio](#udsradio)
+- [UDsWorldMarkerLayer](#udsworldmarkerlayer)
 
 ## UDsAccordion
 
@@ -300,7 +305,7 @@ The layout behind the gallery's own section grid, and behind any inventory, pale
 
 *Extends `UWidget`.*
 
-A themed vector icon: pick a name from the 125-icon set (plus any project icons), a size preset, and a tone.
+A themed vector icon: pick a name from the 212-icon set (plus any project icons), a size preset, and a tone.
 
 Rasterized from SVG at the exact on-screen pixel size, so icons stay crisp at any DPI or UI scale.
 
@@ -319,6 +324,42 @@ Rasterized from SVG at the exact on-screen pixel size, so icons stay crisp at an
 - `SetTone(EDsIconTone InTone)`
 - `SetAccessibleLabel(FText InLabel)`
 
+## UDsIconMeter
+
+*Extends `UWidget`.*
+
+An icon that fills: a heart that drains, a magazine that empties, a row of bubbles running out.
+
+The shape says what is being measured and the level says how much, so the meter needs neither a label nor a number. The level eases to its target, what was just lost lingers for a beat in a paler tone, and under LowThreshold the glyph takes the danger tone and - if asked - beats.
+
+Use it wherever a bar would need a caption to say what it is a bar of. Pair it with a DsProgressBar when the exact amount matters too.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `Icon` | `FName` | `TEXT("heart")` | The glyph that fills. |
+| `Size` | `EDsIconSize` | `EDsIconSize::LG` |  |
+| `CustomSize` | `float` | `0.0f` | Overrides the Size preset when greater than zero. |
+| `Accent` | `EDsAccent` | `EDsAccent::Danger` | The colour of the filled part. |
+| `Percent` | `float` | `1.0f` | How full, 0 to 1. |
+| `Direction` | `EDsFillDirection` | `EDsFillDirection::BottomToTop` |  |
+| `GlyphStart` | `float` | `0.08f` | Where the artwork begins along the fill axis, as a fraction of the glyph's box. |
+| `GlyphEnd` | `float` | `0.92f` | Where the artwork ends along the fill axis. |
+| `LowThreshold` | `float` | `0.0f` | At or under this level the fill takes the danger tone. |
+| `bPulseWhenLow` | `bool` | `true` | Beat like a pulse while low. |
+| `Motion` | `EDsIconMotion` | `EDsIconMotion::None` | A motion the glyph carries all the time. |
+| `bShadow` | `bool` | `false` | Set a soft copy of the glyph just under it. |
+| `AccessibleLabel` | `FText` |  | What a screen reader announces. |
+
+**Blueprint API:**
+
+- `SetPercent(float InPercent, bool bAnimate = true)` - Moves the level, easing to it.
+- `float GetPercent()`
+- `SetIcon(FName InIcon)`
+- `SetAccent(EDsAccent InAccent)`
+- `SetMotion(EDsIconMotion InMotion)`
+- `SetLowThreshold(float InThreshold)`
+- `PlayPop()` - One swell, now.
+
 ## UDsInputPrompt
 
 *Extends `UWidget`.*
@@ -332,6 +373,7 @@ The chip form is deliberate: a boxed glyph reads as "a thing you press" at a gla
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `KeyboardKey` | `FText` |  | Shown on keyboard and mouse. |
+| `KeyboardIcon` | `FName` | `NAME_None` | A glyph shown on keyboard and mouse instead of KeyboardKey: a mouse button ("mouse_left", "mouse_right", "mouse_wheel") or a key that has no letter ("key_shift", "key_space", "key_enter", "key_tab"). |
 | `GamepadIcon` | `FName` | `TEXT("gamepad")` | Icon shown on a gamepad. |
 | `GamepadKey` | `FText` |  | Optional gamepad face-button letter drawn instead of an icon: "A", "X". |
 | `TouchLabel` | `FText` |  | Shown on touch, where there is nothing to press. |
@@ -343,6 +385,8 @@ The chip form is deliberate: a boxed glyph reads as "a thing you press" at a gla
 
 - `EDsInputDevice GetActiveDevice()` - The device the prompt is currently showing.
 - `SetKeys(FText InKeyboardKey, FText InGamepadKey, FName InGamepadIcon)`
+- `SetKeyboardIcon(FName InKeyboardIcon)` - The keyboard-and-mouse form as a glyph.
+- `SetKeyboardKey(FText InKeyboardKey)` - The keyboard-and-mouse form as text, leaving the gamepad form alone.
 
 ## UDsItemSlot
 
@@ -467,6 +511,40 @@ Long ranges collapse with an ellipsis so the control keeps a stable width - a le
 - `SetPageCount(int32 InPageCount)`
 - `int32 GetCurrentPage()`
 
+## UDsPips
+
+*Extends `UWidget`.*
+
+A row of the same glyph, lit one by one: stars, lives, charges, rounds left.
+
+"Three of five" is read at a glance as a shape - three lit, two not - where "3/5" has to be read as text. Value may be fractional: the pip it lands in is part filled, so the row can run down like a timer and say "one of these is about to go" by itself.
+
+A pip swells as it lights. Motion is carried by the lit pips only - set it to Blink while whatever the row counts is unresolved.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `Icon` | `FName` | `TEXT("star")` |  |
+| `Size` | `EDsIconSize` | `EDsIconSize::MD` |  |
+| `CustomSize` | `float` | `0.0f` | Overrides the Size preset when greater than zero. |
+| `Accent` | `EDsAccent` | `EDsAccent::Warning` | The colour of a lit pip. |
+| `Count` | `int32` | `5` | How many pips the row has. |
+| `Value` | `float` | `0.0f` | How many are lit, 0 to Count. |
+| `Direction` | `EDsFillDirection` | `EDsFillDirection::LeftToRight` | Which way a part-lit pip fills. |
+| `GlyphStart` | `float` | `0.08f` | Where the artwork begins along the fill axis, as a fraction of the glyph's box. |
+| `GlyphEnd` | `float` | `0.92f` | Where the artwork ends along the fill axis. |
+| `Motion` | `EDsIconMotion` | `EDsIconMotion::None` | A motion the lit pips carry. |
+| `bShadow` | `bool` | `false` | Set a soft copy of each glyph just under it, for a row drawn over a game's picture. |
+| `AccessibleLabel` | `FText` |  | What a screen reader announces. |
+
+**Blueprint API:**
+
+- `SetValue(float InValue, bool bAnimate = true)` - Lights the row to a value, easing to it.
+- `float GetValue()`
+- `SetCount(int32 InCount)`
+- `SetMotion(EDsIconMotion InMotion)`
+- `SetAccent(EDsAccent InAccent)`
+- `SetIcon(FName InIcon)`
+
 ## UDsProgressBar
 
 *Extends `UProgressBar`.*
@@ -502,6 +580,41 @@ A dual-thumb slider (ds-range): 6px pill track, an accent fill spanning the thum
 
 - `SetValues(float InLowerValue, float InUpperValue)`
 
+## UDsRing
+
+*Extends `UWidget`.*
+
+A ring that fills clockwise, with an icon in its middle: a hold, a cooldown, a countdown, a task under way.
+
+Reach for it wherever the thing being shown is *time*. A clock face is the one picture of time everybody already reads, and the icon in the middle says what the time is for - so "repacking, 40% done" is a parachute in a ring nearly half closed, and needs no sentence.
+
+bIndeterminate turns it into the spinner. bCounterClockwise drains it instead, for a countdown that should read as something running out.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `Icon` | `FName` | `NAME_None` | The glyph in the middle. |
+| `Accent` | `EDsAccent` | `EDsAccent::Primary` | The colour of the arc. |
+| `IconTone` | `EDsIconTone` | `EDsIconTone::Primary` | The glyph's tint. |
+| `Percent` | `float` | `0.0f` | How far round, 0 to 1. |
+| `RingSize` | `float` | `0.0f` | Outer diameter in px. |
+| `Thickness` | `float` | `0.0f` | Stroke width in px. |
+| `bIndeterminate` | `bool` | `false` | A turning quarter instead of a level: the length of the wait is not known. |
+| `bCounterClockwise` | `bool` | `false` | Drain anticlockwise. |
+| `LowThreshold` | `float` | `0.0f` | At or under this level the arc and the glyph take the danger tone. |
+| `IconMotion` | `EDsIconMotion` | `EDsIconMotion::None` | A motion for the glyph in the middle. |
+| `AccessibleLabel` | `FText` |  | What a screen reader announces. |
+
+**Blueprint API:**
+
+- `SetPercent(float InPercent, bool bAnimate = true)` - Moves the arc, easing to it.
+- `float GetPercent()`
+- `SetIcon(FName InIcon)`
+- `SetAccent(EDsAccent InAccent)`
+- `SetIconTone(EDsIconTone InTone)`
+- `SetIndeterminate(bool bInIndeterminate)`
+- `SetIconMotion(EDsIconMotion InMotion)`
+- `PlayPop()` - One swell of the whole ring, now.
+
 ## UDsScrollBox
 
 *Extends `UContentWidget`.*
@@ -523,6 +636,7 @@ Three things it does that a stock SScrollBox does not, all of them the differenc
 
 - `ScrollToStart()`
 - `ScrollToEnd()`
+- `ScrollWidgetIntoView(UWidget* WidgetToFind, bool bAnimate = false)` - Brings a widget somewhere inside the region to its top.
 
 ## UDsSearchBox
 
@@ -706,6 +820,39 @@ Exists so a full-screen menu does not start with a stock Border and a hand-picke
 - `SetTier(EDsSurfaceTier InTier)`
 - `SetInset(EDsSpace InInset)`
 
+## UDsGlass
+
+*Extends [`UDsSurface`](#udssurface).*
+
+A surface made of glass: what is behind it shows through, blurred, under a wash of its tier's colour - and it is lit, which is what makes it glass.
+
+No outline. A pane's edge is the light on it: the sky on its upper part, the shade at its foot and a line of light along its top (SDsGlassPane). bBorder is off by default and still honoured, for a pane on a background of its own colour.
+
+It is a DsSurface in every other respect - the same tiers, radius and inset
+
+- so a panel becomes glass by changing its class and nothing else. Use it for a panel laid over a moving picture (a game's world, a video, a map), where an opaque card hides the thing the player is still in and a plain translucent one turns the text on it to noise.
+
+The blur is a pass over everything under the pane, so a blurred pane is for panels, not for chips: a dozen blurred badges are a dozen passes. A small pane - a slot, a chip, a key - turns bBlurBackground off and is the same lit glass for four quads. Where the background cannot be blurred - the platform or the quality setting says no - a pane takes a little more of its colour and stays see-through: it never becomes an opaque card.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `Tier` | `EDsSurfaceTier` | `EDsSurfaceTier::Elevated` |  |
+| `Radius` | `EDsRadius` | `EDsRadius::LG` |  |
+| `bBorder` | `bool` | `false` | Hairline border in the theme's border color. |
+| `Inset` | `EDsSpace` | `EDsSpace::S4` | Inner padding, from the spacing scale. |
+| `BlurStrength` | `float` | `0.0f` | How strongly the background is blurred. |
+| `TintOpacity` | `float` | `0.0f` | How much of the tier's colour is laid over the blur, 0 to 1. |
+| `Gloss` | `float` | `-1.0f` | How strong the light on the pane is, 0 to 1. |
+| `bBlurBackground` | `bool` | `true` | Whether what is behind the pane is blurred. |
+
+**Blueprint API:**
+
+- `SetTier(EDsSurfaceTier InTier)`
+- `SetInset(EDsSpace InInset)`
+- `SetBlurStrength(float InStrength)`
+- `SetTintOpacity(float InOpacity)`
+- `SetGloss(float InGloss)`
+
 ## UDsTabs
 
 *Extends `UWidget`.*
@@ -867,3 +1014,26 @@ The radio button (ds-radio): a 20px ring with an accent dot. Clicking only switc
 - `SetIsChecked(bool bInIsChecked)`
 - `SetAccessibleLabel(FText InLabel)`
 - `FocusToggle()` - Move keyboard/gamepad focus to this control.
+
+## UDsWorldMarkerLayer
+
+*Extends `UCanvasPanel`.*
+
+A layer of widgets that stay on things in the world.
+
+A prompt over a door handle, a name over a head, an arrow to an objective: each is an ordinary widget, added here as a marker and told where in the world it belongs. Every frame the layer projects that place through the owning player's camera and moves the widget to it - smoothly, because a marker nailed to a projection shakes with every wobble of what it is on.
+
+A marker whose target leaves the screen either goes (Hide) or is held at the edge on the side its target is (Clamp), with the bearing reported so it can show an arrow. That one switch is the difference between a prompt, which is only worth showing on the thing itself, and a guide, which is most useful precisely when the thing is behind you.
+
+Fill the player's screen with it. It draws nothing of its own and takes no input; markers keep their own hit-testing.
+
+**Blueprint API:**
+
+- `AddMarker(UWidget* Content, const FDsWorldMarkerSettings& Settings)` - Puts a widget on the layer as a marker.
+- `RemoveMarker(UWidget* Content)`
+- `SetMarkerLocation(UWidget* Content, FVector WorldLocation)` - Where in the world the marker belongs.
+- `SetMarkerShown(UWidget* Content, bool bShown)` - Asks for the marker to be drawn, or not.
+- `SetMarkerSettings(UWidget* Content, const FDsWorldMarkerSettings& Settings)` - Replaces a marker's settings without disturbing where it is.
+- `SnapMarker(UWidget* Content)` - The marker's next step lands on its target instead of easing to it: after a cut, a teleport, a new target.
+- `bool GetMarkerState(const UWidget* Content, FDsWorldMarkerState& OutState)` - Where the marker is this frame.
+- `int32 GetMarkerCount()`

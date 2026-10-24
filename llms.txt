@@ -1,7 +1,7 @@
 # Unreal UMG Design System
 
 > Source-only Unreal Engine 5.8 plugin: design tokens with inheritance, 40+ themed
-> UMG widgets (prefix Ds), 125 runtime-rasterized SVG icons, live theming, focus
+> UMG widgets (prefix Ds), 209 runtime-rasterized SVG icons, live theming, focus
 > and screen-reader support, W3C design-token import/export. No content assets. MIT.
 > Sits under CommonUI rather than against it; CommonUI is optional and never a dependency.
 
@@ -16,6 +16,14 @@
   - Inputs: UDsTextBox, UDsTextArea, UDsSearchBox, UDsDropdown (ComboBoxString API).
   - Surfaces: UDsCard, UDsSurface (Tier/Radius/Inset), UDsScreen (screen root),
     UDsBadge, UDsDivider, UDsSpinner, UDsSkeleton, UDsAvatar, UDsItemSlot (rarity).
+  - Meters and guidance (say it without a word): UDsIconMeter (an icon that fills;
+    SetPercent eases, LowThreshold turns it to danger and beats), UDsRing (radial
+    progress round an icon; bIndeterminate spins), UDsPips (a row lit one by one;
+    a fractional Value drains the last), UDsWorldMarkerLayer (widgets that follow
+    places in the world, hidden or clamped at the screen edge), UDsInputPrompt
+    (KeyboardIcon draws a mouse button or a letterless key), UDsGlass (a surface
+    of glass: blurs what is behind it and is lit, with no outline; it stays
+    see-through where it cannot blur; bBlurBackground off for a chip or a slot).
   - Layout: UDsStack (Orientation + Gap token - use instead of VerticalBox),
     UDsGrid (wrapping, Gutter token), UDsSpacer (Space token).
   - Navigation: UDsTabs (Horizontal strip or Vertical side nav; pair with a
