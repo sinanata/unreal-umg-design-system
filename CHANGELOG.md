@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Added
 
+- **`blood` - bleeding.** A drop and a second one falling: what a body loses, apart from
+  `droplet`, which is water. Solid, and fills as a meter like `heart`.
 - **`UDsIconMeter` - an icon that fills.** The glyph is drawn whole and dim, and
   again in its accent, clipped to how full it is: a heart that drains, a magazine
   that empties. The level eases to its target, what was just lost lingers for a

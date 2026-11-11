@@ -5,7 +5,7 @@
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 **The design language layer UMG doesn't ship with** — design tokens, 40+ themed
-C++ widgets, 212 vector icons, live theming, focus and screen-reader support.
+C++ widgets, 213 vector icons, live theming, focus and screen-reader support.
 Zero content assets: clone it into `Plugins/`, and every colour, radius,
 spacing, and font-size decision is already made and consistent.
 
@@ -49,7 +49,7 @@ there is nothing to switch on.
 ## See it in 10 seconds
 
 **Window → Design System** opens the gallery in an editor tab — every widget in
-every variant, all 212 icons, the palette shelf, composed patterns. No Play, no
+every variant, all 213 icons, the palette shelf, composed patterns. No Play, no
 console.
 
 During play, `Ds.Gallery` does the same over the viewport.
@@ -67,7 +67,7 @@ dark, light, high contrast, and whatever density the player chose.
 UDsButton* Button = WidgetTree->ConstructWidget<UDsButton>(UDsButton::StaticClass());
 Button->Variant = EDsButtonVariant::Primary;   // Secondary / Tertiary / Ghost / Danger
 Button->Size = EDsControlSize::Large;
-Button->Icon = TEXT("check");                  // optional, 212 names
+Button->Icon = TEXT("check");                  // optional, 213 names
 Button->SetText(LOCTEXT("Save", "Save"));
 Button->OnClicked.AddDynamic(this, &UMyScreen::HandleSave);   // needs a UFUNCTION
 Button->OnClickedNative.AddLambda([this] { HandleSave(); });  // needs nothing
@@ -112,7 +112,7 @@ virtualized lists (`DsListView`, `DsTileView`), and the patterns every game
 rebuilds by hand: avatars, skeletons, empty states, steppers, pagination,
 accordions, breadcrumbs, setting rows, item slots, input prompts.
 
-**212 MIT SVG icons** rasterized at runtime by Slate's vector cache — crisp at
+**213 MIT SVG icons** rasterized at runtime by Slate's vector cache — crisp at
 any DPI, no textures to import, addressed by name with an editor dropdown.
 
 **Focus and accessibility, on by default.** Every focusable control draws a
@@ -167,7 +167,7 @@ instead of hand-rolling styles.
 
 ## Credits & licence
 
-MIT — see [LICENSE](LICENSE). The 212 SVG icons are MIT too: use them, ship them,
+MIT — see [LICENSE](LICENSE). The 213 SVG icons are MIT too: use them, ship them,
 modify them freely.
 
 Made by [Sinan Ata](https://github.com/sinanata). The design language and the

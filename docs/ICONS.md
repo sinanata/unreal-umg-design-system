@@ -2,7 +2,7 @@
 
 ## How they work
 
-The 212 SVGs under `Resources/Icons/` are **files, not assets**. `UDsIconLibrary::MakeIconBrush` builds an `FSlateBrush` with `ESlateBrushImageType::Vector` pointing at the file, and Slate's vector-graphics cache rasterizes it per requested size and per DPI scale (`FSlateSVGRasterizer`, nanosvg under the hood). Results:
+The 213 SVGs under `Resources/Icons/` are **files, not assets**. `UDsIconLibrary::MakeIconBrush` builds an `FSlateBrush` with `ESlateBrushImageType::Vector` pointing at the file, and Slate's vector-graphics cache rasterizes it per requested size and per DPI scale (`FSlateSVGRasterizer`, nanosvg under the hood). Results:
 
 - A 12px chevron and a 48px trophy come from the same file, both crisp.
 - UI scale / DPI changes re-rasterize automatically.
@@ -30,7 +30,7 @@ Besides the interface glyphs (arrows, chevrons, check, close, search, settings, 
 | --- | --- |
 | Using the world | `hand` `door` `door_open` `enter` `exit` `seat` `speak` `package` `stow` `undo` `blocked` `pin` |
 | Locks and the law | `lock` `unlock` `keyhole` `lockpick` `safe` `siren` `siren_off` `handcuffs` `mask` `eye` `eye_off` `ear` `home_occupied` |
-| The body | `walk` `run` `crouch` `jump` `swim` `dodge` `fallen` `fist` `boot` `heart` `bubbles` `air_tank` |
+| The body | `walk` `run` `crouch` `jump` `swim` `dodge` `fallen` `fist` `boot` `heart` `bubbles` `air_tank` `blood` |
 | Vehicles | `car` `taxi` `truck` `motorbike` `boat` `helicopter` `plane` `skates` `steering_wheel` `brake` `headlights` `gauge` `landing_gear` `ladder` |
 | Weapons and kit | `pistol` `rifle` `knife` `bullet` `magazine` `bomb` `syringe` `pill` `bandage` `screwdriver` `parachute` |
 | Places and work | `medic` `glass` `dumbbell` `camera` `hanger` `shower` `lift` `stairs` `window` `bars` `planks` `pizza` `tray` `broom` `recycle` `briefcase` `cash` |
