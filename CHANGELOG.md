@@ -7,6 +7,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Added
 
+- **Type that is set, not only sized.** `FDsTypeRole` gains `bAllCaps`, `Slant` and
+  `ShadowOffset` (over the new `TextShadow` colour): capitals, a forward lean and a
+  hard block behind the letters, role by role. `UDsText::bAsWritten` keeps the case
+  of words that are somebody's own.
+- **`UDsTheme::Label` - how controls are labelled.** Buttons, tabs, badges, chips,
+  steppers and toasts read one role instead of asking for bold: weight, case, lean,
+  tracking, and a size that is a percentage of each control's own.
+- **Plates that lean.** `Metrics.PlateSlant` leans the box behind a button, an active
+  tab and a badge (`SDsPlate`), and its focus ring; `Metrics.PillRoundness` says how
+  round a pill is, from a pill to a square end.
+- **`EDsControlSize::XLarge`** - 64 px with an H1 label, for a title screen.
 - **`blood` - bleeding.** A drop and a second one falling: what a body loses, apart from
   `droplet`, which is water. Solid, and fills as a meter like `heart`.
 - **`UDsIconMeter` - an icon that fills.** The glyph is drawn whole and dim, and
@@ -50,6 +61,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Fixed
 
+- **A theme set while the game was loading kept the engine's font.** The font family
+  is loaded the first time a widget asks for it, also while other assets stream in;
+  only a theme that is itself being loaded waits.
+- `UDsDropdown` sets its value and its rows in the theme's own body-1 - face, case and
+  lean - and follows a theme swap; they were the default theme's.
+- **`UDsTabs` cut its longest label.** An even split of a strip that is only as wide as
+  its labels leaves the longest one short. A label that does not fit its share now
+  takes the width it needs and the others share the rest; where every label fits, the
+  tabs are as even as they were.
 - **A box's outline fades with its widget.** Slate draws a rounded box's outline
   at the outline colour's own alpha whatever the widget's render opacity or tint
   is, so a key chip, a field or a filled button faded out with its panel kept a

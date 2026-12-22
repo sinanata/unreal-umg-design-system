@@ -21,13 +21,17 @@ enum class EDsButtonVariant : uint8
 	Danger
 };
 
-/** Control size. Buttons: 28 / 36 / 44 px tall (ds-btn--sm / base / ds-btn--lg). */
+/**
+ * Control size. Buttons: 28 / 36 / 44 px tall (ds-btn--sm / base / ds-btn--lg),
+ * and XLarge, 64 px with an H1 label: the few buttons of a title screen.
+ */
 UENUM(BlueprintType)
 enum class EDsControlSize : uint8
 {
 	Small,
 	Medium,
-	Large
+	Large,
+	XLarge
 };
 
 /** Text role - the type ramp. Sizes 26/20/16/13/11/11, weights per role. */

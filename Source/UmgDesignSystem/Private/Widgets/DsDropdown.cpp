@@ -9,15 +9,17 @@
 #include "Styling/StyleDefaults.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "UmgDesignSystem"
 
 UDsDropdown::UDsDropdown()
 {
-	// Font and foreground are construction-only on ComboBoxString. The type
-	// ramp does not change between palettes, so the CDO theme's body-1 is
-	// authoritative; the foreground defers to the field's per-state style so
-	// ink stays theme-reactive.
+	// Font and foreground are construction-only on ComboBoxString. The font is
+	// only what a row made by a delegate of the caller's own inherits: the
+	// default rows take the theme's body-1 as they are made
+	// (HandleGenerateWidget). The foreground defers to the field's per-state
+	// style so ink stays theme-reactive.
 	InitFont(GetDefault<UDsTheme>()->MakeFontInfo(EDsTextRole::Body1));
 	// UseForeground() defers the value to an ancestor, which is what lets the
 	// selected-item text follow the theme: ForegroundColor is construction-only
@@ -58,6 +60,20 @@ TSharedRef<SWidget> UDsDropdown::RebuildWidget()
 	return MyHeightBox.ToSharedRef();
 }
 
+TSharedRef<SWidget> UDsDropdown::HandleGenerateWidget(TSharedPtr<FString> Item) const
+{
+	// A widget of the caller's own is the caller's to style.
+	if (!IsDesignTime() && OnGenerateWidgetEvent.IsBound())
+	{
+		return Super::HandleGenerateWidget(Item);
+	}
+
+	TSharedRef<STextBlock> Row = SNew(STextBlock)
+		.Text(FText::FromString(Item.IsValid() ? *Item : FString()));
+	FDsStyles::SetTextRole(*Row, *UDsTheme::Resolve(this), EDsTextRole::Body1);
+	return Row;
+}
+
 void UDsDropdown::ApplyDsStyle()
 {
 	const UDsTheme& Theme = ThemeBinding.Resolve(this);
@@ -86,6 +102,13 @@ void UDsDropdown::HandleThemeChanged()
 	if (GetCachedWidget().IsValid())
 	{
 		ApplyDsStyle();
+
+		// The value on show was made in the last theme's type; the rows are made
+		// afresh each time the menu opens.
+		if (ComboBoxContent.IsValid() && CurrentOptionPtr.IsValid())
+		{
+			ComboBoxContent->SetContent(HandleGenerateWidget(CurrentOptionPtr));
+		}
 	}
 }
 

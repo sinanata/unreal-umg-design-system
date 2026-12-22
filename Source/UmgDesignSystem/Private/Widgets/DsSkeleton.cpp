@@ -49,7 +49,7 @@ void UDsSkeleton::ApplyDsStyle()
 
 	const float Radius = Shape == EDsSkeletonShape::Circle
 		? ResolvedHeight * 0.5f
-		: Shape == EDsSkeletonShape::Line ? ResolvedHeight * 0.5f : Theme.RadiusMD;
+		: Shape == EDsSkeletonShape::Line ? FDsStyles::GetPillRadius(Theme, ResolvedHeight) : Theme.RadiusMD;
 
 	// The pulse rides the theme's own transition duration, so reduced motion
 	// stops it without this widget knowing the setting exists.

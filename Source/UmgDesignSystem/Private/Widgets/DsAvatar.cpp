@@ -136,7 +136,7 @@ void UDsAvatar::ApplyDsStyle()
 		? EVisibility::Collapsed : EVisibility::Visible);
 	// Initials scale with the frame rather than the type ramp: they are a
 	// graphic element sized to fill a circle, not a piece of running text.
-	MyInitials->SetFont(Theme.MakeFontInfo(Diameter * 0.36f, EDsFontWeight::Bold));
+	FDsStyles::SetLabelStyle(*MyInitials, Theme, Diameter * 0.36f);
 	MyInitials->SetColorAndOpacity(FSlateColor(Theme.TextSecondary));
 
 	const bool bHasPresence = Presence != EDsPresence::None;

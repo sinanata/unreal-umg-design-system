@@ -93,7 +93,7 @@ int32 SDsToggle::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 		if (bFocused)
 		{
 			DsFocusRing::Paint(OutDrawElements, LayerId + 3, TrackGeo, InWidgetStyle, DrawEffects,
-				Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, TrackSize.Y * 0.5f);
+				Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, Params.SwitchRadius);
 			return LayerId + 3;
 		}
 		return LayerId + 2;

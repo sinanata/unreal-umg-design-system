@@ -110,13 +110,13 @@ void UDsToast::ApplyDsStyle()
 	MyIconBox->SetPadding(FMargin(Inset, Inset, 0.0f, Inset));
 
 	MyTitle->SetText(Title);
-	MyTitle->SetFont(Theme.MakeFontInfo(Theme.Body1.Size, EDsFontWeight::Bold));
+	FDsStyles::SetLabelStyle(*MyTitle, Theme, Theme.Body1.Size);
 	MyTitle->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 	MyTitle->SetMargin(FMargin(Inset, Inset, Inset, 0.0f));
 	MyTitle->SetVisibility(Title.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
 
 	MyMessage->SetText(Message);
-	MyMessage->SetFont(Theme.MakeFontInfo(EDsTextRole::Body2));
+	FDsStyles::SetTextRole(*MyMessage, Theme, EDsTextRole::Body2);
 	MyMessage->SetColorAndOpacity(FSlateColor(Theme.TextSecondary));
 	MyMessage->SetMargin(FMargin(Inset, Theme.GetSpace(EDsSpace::S1), Inset, Inset));
 	MyMessage->SetVisibility(Message.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);

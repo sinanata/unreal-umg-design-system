@@ -64,6 +64,7 @@ namespace DsWidgetHelpers
 			Button->SetPressScale(0.95f);
 			Button->SetPressAnimDuration(Theme.GetMotionFast());
 			Button->SetFocusRingParams(FDsStyles::MakeFocusRingParams(Theme), Theme.RadiusMD);
+			Button->SetPlateSlant(Theme.Metrics.PlateSlant);
 
 			IconBrush = UDsIconLibrary::MakeIconBrush(IconName,
 				Theme.ScaleMetric(Theme.Metrics.ButtonIconSize));
@@ -115,9 +116,11 @@ namespace DsWidgetHelpers
 			Button->SetContentPadding(FDsStyles::GetButtonContentPadding(Theme, Size, false));
 			Button->SetPressAnimDuration(Theme.GetMotionFast());
 			Button->SetFocusRingParams(FDsStyles::MakeFocusRingParams(Theme), Theme.RadiusMD);
+			Button->SetPlateSlant(Theme.Metrics.PlateSlant);
 
 			Label->SetText(Text);
 			Label->SetFont(FDsStyles::GetButtonFont(Theme, Size));
+			Label->SetTransformPolicy(FDsStyles::GetTextCase(Theme.Label));
 			Box->SetHeightOverride(Height);
 		}
 

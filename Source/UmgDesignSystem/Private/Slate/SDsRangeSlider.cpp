@@ -99,7 +99,7 @@ int32 SDsRangeSlider::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 			FVector2f(Params.ThumbSize, Params.ThumbSize),
 			FSlateLayoutTransform(FVector2f(ActiveX - Params.ThumbSize * 0.5f, ThumbY)));
 		DsFocusRing::Paint(OutDrawElements, LayerId + 3, ActiveThumbGeo, InWidgetStyle, DrawEffects,
-			Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, Params.ThumbSize * 0.5f);
+			Params.Focus.Color, Params.Focus.Width, Params.Focus.Offset, Params.ThumbRadius);
 		return LayerId + 3;
 	}
 

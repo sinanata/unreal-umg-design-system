@@ -2,6 +2,7 @@
 
 #include "Slate/SDsButton.h"
 
+#include "DsSlateDraw.h"
 #include "Slate/SDsFocusRing.h"
 
 void SDsButton::Construct(const FArguments& InArgs)
@@ -15,6 +16,15 @@ void SDsButton::SetFocusRingParams(const FDsFocusRingParams& InParams, float InC
 	FocusParams = InParams;
 	FocusCornerRadius = InCornerRadius;
 	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SDsButton::SetPlateSlant(float InDegrees)
+{
+	if (PlateSlant != InDegrees)
+	{
+		PlateSlant = InDegrees;
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
 }
 
 void SDsButton::Press()
@@ -84,8 +94,35 @@ int32 SDsButton::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 	const FSlateRect& MyCullingRect, FSlateWindowElementList& OutDrawElements, int32 LayerId,
 	const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
 {
-	const int32 ContentLayer = SButton::OnPaint(Args, AllottedGeometry, MyCullingRect,
-		OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+	const FGeometry Plate = DsSlateDraw::Slant(AllottedGeometry, PlateSlant);
+	int32 ContentLayer = LayerId;
+
+	if (FMath::IsNearlyZero(PlateSlant))
+	{
+		ContentLayer = SButton::OnPaint(Args, AllottedGeometry, MyCullingRect,
+			OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+	}
+	else
+	{
+		// SButton paints its box and its content in one geometry, and only the box
+		// leans: the box is painted here, by SButton's own rules, and the content
+		// by the compound widget under it.
+		const bool bEnabled = ShouldBeEnabled(bParentEnabled);
+		const bool bDisabledEffect = !bEnabled && GetShowDisabledEffect();
+		const FSlateBrush* Brush = !bEnabled && !bDisabledEffect && PlateStyle
+			? &PlateStyle->Disabled : GetBorderImage();
+
+		if (Brush && Brush->DrawAs != ESlateBrushDrawType::NoDrawType)
+		{
+			FSlateDrawElement::MakeBox(OutDrawElements, LayerId, Plate.ToPaintGeometry(), Brush,
+				bDisabledEffect ? ESlateDrawEffect::DisabledEffect : ESlateDrawEffect::None,
+				DsSlateDraw::BrushTint(*Brush, InWidgetStyle)
+					* GetBorderBackgroundColor().GetColor(InWidgetStyle));
+		}
+
+		ContentLayer = SCompoundWidget::OnPaint(Args, AllottedGeometry, MyCullingRect,
+			OutDrawElements, LayerId, InWidgetStyle, bEnabled);
+	}
 
 	// Focus, not hover: a controller user needs a marker a mouse user never
 	// sees, and the button's own hover brush already covers the mouse case.
@@ -94,7 +131,7 @@ int32 SDsButton::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 		return ContentLayer;
 	}
 
-	return DsFocusRing::Paint(OutDrawElements, ContentLayer + 1, AllottedGeometry, InWidgetStyle,
+	return DsFocusRing::Paint(OutDrawElements, ContentLayer + 1, Plate, InWidgetStyle,
 		ESlateDrawEffect::None, FocusParams.Color, FocusParams.Width, FocusParams.Offset,
 		FocusCornerRadius);
 }

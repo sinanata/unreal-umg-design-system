@@ -68,7 +68,7 @@ struct UMGDESIGNSYSTEM_API FDsAccentRamp
 	FLinearColor Soft = FLinearColor::White;
 };
 
-/** One entry of the type ramp: size, weight, and tracking for a text role. */
+/** One entry of the type ramp: how a text role is set. */
 USTRUCT(BlueprintType)
 struct UMGDESIGNSYSTEM_API FDsTypeRole
 {
@@ -88,6 +88,22 @@ struct UMGDESIGNSYSTEM_API FDsTypeRole
 	/** Tracking in 1/1000 em, applied via FSlateFontInfo::LetterSpacing. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Type")
 	int32 LetterSpacing = 0;
+
+	/** Set the role in capitals, however its text was written. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Type")
+	bool bAllCaps = false;
+
+	/** Degrees the letters lean forward. Zero is upright; a heavy display face takes around nine. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Type", meta = (ClampMin = "-30", ClampMax = "30"))
+	float Slant = 0.0f;
+
+	/**
+	 * A hard block of TextShadow behind the letters, down and to the right, as
+	 * a share of the size. It is what gives a heavy face its weight over a
+	 * picture. Zero for none.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Type", meta = (ClampMin = "0", ClampMax = "0.25"))
+	float ShadowOffset = 0.0f;
 };
 
 /**
@@ -245,6 +261,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Colors|Text")
 	FLinearColor TextOnAccent;
 
+	/** The hard block behind the letters of any type role with a ShadowOffset. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Colors|Text")
+	FLinearColor TextShadow;
+
 	// ---------- Colors: surfaces ----------
 
 	/** The deepest layer - screen background, and the recessed fill of text inputs. */
@@ -348,6 +368,15 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Typography")
 	FDsTypeRole Caption;
+
+	/**
+	 * How a control's own label is set: a button, a tab, a badge, a stepper's
+	 * value. Every control keeps its own label size, so Size here is a
+	 * percentage of that one - 100 leaves it alone, and a face with tall
+	 * capitals wants less. LetterSpacing is added to what the control asks for.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Typography")
+	FDsTypeRole Label;
 
 	/**
 	 * Accessibility text scale, applied to every role. Layouts that use the
@@ -531,6 +560,9 @@ public:
 	/** Builds the Slate font for a text role, applying TextScale. */
 	FSlateFontInfo MakeFontInfo(EDsTextRole Role) const;
 	FSlateFontInfo MakeFontInfo(float Size, EDsFontWeight Weight, int32 LetterSpacing = 0) const;
+
+	/** The font of a control's label (see Label), at the size the control asks for. */
+	FSlateFontInfo MakeLabelFont(float ControlSize, int32 LetterSpacing = 0) const;
 
 	// ---------- Presets ----------
 

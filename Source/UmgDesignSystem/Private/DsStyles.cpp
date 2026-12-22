@@ -5,6 +5,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "DsIconLibrary.h"
 #include "DsTheme.h"
+#include "Widgets/Text/STextBlock.h"
 
 FSlateBrush FDsStyles::MakeRoundedBrush(const FLinearColor& Fill, float Radius,
 	const FLinearColor& Outline, float OutlineWidth, const FVector2f& ImageSize)
@@ -30,6 +31,11 @@ bool FDsStyles::OutlineFadesWithWidget(const FLinearColor& Fill, const FLinearCo
 FSlateBrush FDsStyles::MakeCircleBrush(const FLinearColor& Fill, float Size)
 {
 	return FSlateRoundedBoxBrush(Fill, Size * 0.5f, FVector2f(Size, Size));
+}
+
+float FDsStyles::GetPillRadius(const UDsTheme& T, float Height)
+{
+	return Height * 0.5f * T.Metrics.PillRoundness;
 }
 
 // ---------------------------------------------------------------------------
@@ -98,6 +104,7 @@ FMargin FDsStyles::GetButtonContentPadding(const UDsTheme& T, EDsControlSize Siz
 	{
 	case EDsControlSize::Small: return FMargin(T.GetSpace(EDsSpace::S3), 0.0f);
 	case EDsControlSize::Large: return FMargin(T.GetSpace(EDsSpace::S5), 0.0f);
+	case EDsControlSize::XLarge: return FMargin(T.GetSpace(EDsSpace::S8), 0.0f);
 	case EDsControlSize::Medium:
 	default: return FMargin(T.GetSpace(EDsSpace::S4), 0.0f);
 	}
@@ -105,11 +112,12 @@ FMargin FDsStyles::GetButtonContentPadding(const UDsTheme& T, EDsControlSize Siz
 
 FSlateFontInfo FDsStyles::GetButtonFont(const UDsTheme& T, EDsControlSize Size)
 {
-	// ds-btn: body-1 bold; --sm: body-2; --lg: h3 size.
+	// ds-btn: body-1 size; --sm: body-2; --lg: h3; --xl: h1. How it is set is the theme's Label.
 	const float FontSize =
 		Size == EDsControlSize::Small ? T.Body2.Size :
-		Size == EDsControlSize::Large ? T.H3.Size : T.Body1.Size;
-	return T.MakeFontInfo(FontSize, EDsFontWeight::Bold);
+		Size == EDsControlSize::Large ? T.H3.Size :
+		Size == EDsControlSize::XLarge ? T.H1.Size : T.Body1.Size;
+	return T.MakeLabelFont(FontSize);
 }
 
 // ---------------------------------------------------------------------------
@@ -138,10 +146,47 @@ FLinearColor FDsStyles::GetTextToneColor(const UDsTheme& T, EDsTextRole Role, ED
 
 FTextBlockStyle FDsStyles::MakeTextStyle(const UDsTheme& T, EDsTextRole Role, EDsTextTone Tone)
 {
+	const FDsTypeRole& Type = T.GetTypeRole(Role);
+
 	FTextBlockStyle Style = FTextBlockStyle::GetDefault();
 	Style.SetFont(T.MakeFontInfo(Role));
 	Style.SetColorAndOpacity(GetTextToneColor(T, Role, Tone));
+	Style.SetTransformPolicy(GetTextCase(Type));
+	if (Type.ShadowOffset > 0.0f)
+	{
+		Style.SetShadowOffset(FVector2D(GetTextShadowOffset(T, Type)));
+		Style.SetShadowColorAndOpacity(T.TextShadow);
+	}
 	return Style;
+}
+
+ETextTransformPolicy FDsStyles::GetTextCase(const FDsTypeRole& Type)
+{
+	return Type.bAllCaps ? ETextTransformPolicy::ToUpper : ETextTransformPolicy::None;
+}
+
+FVector2f FDsStyles::GetTextShadowOffset(const UDsTheme& T, const FDsTypeRole& Type)
+{
+	// A share of the size, so a title and a caption carry the same weight, and
+	// a whole number, so the block's edge is as sharp as the letters'.
+	return Type.ShadowOffset > 0.0f
+		? FVector2f(FMath::Max(FMath::RoundToFloat(Type.Size * T.TextScale * Type.ShadowOffset), T.BorderThin))
+		: FVector2f::ZeroVector;
+}
+
+void FDsStyles::SetTextRole(STextBlock& Block, const UDsTheme& T, EDsTextRole Role)
+{
+	const FDsTypeRole& Type = T.GetTypeRole(Role);
+	Block.SetFont(T.MakeFontInfo(Role));
+	Block.SetTransformPolicy(GetTextCase(Type));
+	Block.SetShadowOffset(FVector2D(GetTextShadowOffset(T, Type)));
+	Block.SetShadowColorAndOpacity(Type.ShadowOffset > 0.0f ? T.TextShadow : FLinearColor::Transparent);
+}
+
+void FDsStyles::SetLabelStyle(STextBlock& Block, const UDsTheme& T, float ControlSize, int32 LetterSpacing)
+{
+	Block.SetFont(T.MakeLabelFont(ControlSize, LetterSpacing));
+	Block.SetTransformPolicy(GetTextCase(T.Label));
 }
 
 // ---------------------------------------------------------------------------
@@ -340,7 +385,9 @@ FDsToggleStyleParams FDsStyles::MakeToggleParams(const UDsTheme& T)
 	P.CheckBoxRadius = T.RadiusXS;
 
 	// Switch: a pill track with a circular knob.
-	const float TrackR = P.SwitchSize.Y * 0.5f;
+	const float TrackR = GetPillRadius(T, P.SwitchSize.Y);
+	const float KnobR = GetPillRadius(T, P.KnobSize);
+	P.SwitchRadius = TrackR;
 	P.TrackOff = MakeRoundedBrush(T.SurfaceElevated, TrackR, T.BorderColor, T.BorderThin);
 	P.TrackOffHover = MakeRoundedBrush(T.SurfaceElevated, TrackR, T.BorderStrong, T.BorderThin);
 	P.TrackOn = MakeRoundedBrush(T.Primary.Base, TrackR, T.Primary.Base, T.BorderThin);
@@ -348,8 +395,8 @@ FDsToggleStyleParams FDsStyles::MakeToggleParams(const UDsTheme& T)
 	// The knob keeps its own colour in both moods, plus a faint ring - without
 	// it the knob vanishes on the light theme's near-white off-track. Both are
 	// tokens so a third-party palette can move them.
-	P.Knob = MakeRoundedBrush(T.KnobFill, P.KnobSize * 0.5f, T.KnobRing, T.BorderThin);
-	P.KnobDisabled = MakeRoundedBrush(T.TextDisabled, P.KnobSize * 0.5f, T.KnobRing, T.BorderThin);
+	P.Knob = MakeRoundedBrush(T.KnobFill, KnobR, T.KnobRing, T.BorderThin);
+	P.KnobDisabled = MakeRoundedBrush(T.TextDisabled, KnobR, T.KnobRing, T.BorderThin);
 
 	// Checkbox: radius-xs box with a regular-weight border.
 	P.BoxOff = MakeRoundedBrush(T.SurfaceElevated, T.RadiusXS, T.BorderColor, T.BorderRegular);
@@ -378,11 +425,14 @@ FSliderStyle FDsStyles::MakeSliderStyle(const UDsTheme& T)
 	const float Thickness = T.ScaleMetric(T.Metrics.SliderTrackThickness);
 	const float ThumbSize = T.ScaleMetric(T.Metrics.SliderThumbSize);
 
-	FSlateBrush Bar = MakeRoundedBrush(T.SurfaceElevated, Thickness * 0.5f);
-	FSlateBrush BarDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f),
-		Thickness * 0.5f);
-	FSlateBrush Thumb = MakeCircleBrush(T.TextPrimary, ThumbSize);
-	FSlateBrush ThumbDisabled = MakeCircleBrush(T.TextDisabled, ThumbSize);
+	const float BarR = GetPillRadius(T, Thickness);
+	const float ThumbR = GetPillRadius(T, ThumbSize);
+	const FVector2f ThumbBox(ThumbSize, ThumbSize);
+
+	FSlateBrush Bar = MakeRoundedBrush(T.SurfaceElevated, BarR);
+	FSlateBrush BarDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f), BarR);
+	FSlateBrush Thumb = MakeRoundedBrush(T.TextPrimary, ThumbR, FLinearColor::Transparent, 0.0f, ThumbBox);
+	FSlateBrush ThumbDisabled = MakeRoundedBrush(T.TextDisabled, ThumbR, FLinearColor::Transparent, 0.0f, ThumbBox);
 
 	FSliderStyle Style;
 	Style.SetNormalBarImage(Bar);
@@ -404,13 +454,17 @@ FDsRangeSliderStyleParams FDsStyles::MakeRangeSliderParams(const UDsTheme& T)
 	P.MinWidth = T.ScaleMetric(T.Metrics.SliderMinWidth);
 	P.Focus = MakeFocusRingParams(T);
 
-	P.Track = MakeRoundedBrush(T.SurfaceElevated, P.TrackThickness * 0.5f);
-	P.TrackDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f),
-		P.TrackThickness * 0.5f);
-	P.Fill = MakeRoundedBrush(T.Primary.Base, P.TrackThickness * 0.5f);
-	P.FillDisabled = MakeRoundedBrush(T.TextDisabled, P.TrackThickness * 0.5f);
-	P.Thumb = MakeCircleBrush(T.TextPrimary, P.ThumbSize);
-	P.ThumbDisabled = MakeCircleBrush(T.TextDisabled, P.ThumbSize);
+	const float TrackR = GetPillRadius(T, P.TrackThickness);
+	const float ThumbR = GetPillRadius(T, P.ThumbSize);
+	const FVector2f ThumbBox(P.ThumbSize, P.ThumbSize);
+
+	P.Track = MakeRoundedBrush(T.SurfaceElevated, TrackR);
+	P.TrackDisabled = MakeRoundedBrush(T.SurfaceElevated.CopyWithNewOpacity(0.5f), TrackR);
+	P.Fill = MakeRoundedBrush(T.Primary.Base, TrackR);
+	P.FillDisabled = MakeRoundedBrush(T.TextDisabled, TrackR);
+	P.Thumb = MakeRoundedBrush(T.TextPrimary, ThumbR, FLinearColor::Transparent, 0.0f, ThumbBox);
+	P.ThumbDisabled = MakeRoundedBrush(T.TextDisabled, ThumbR, FLinearColor::Transparent, 0.0f, ThumbBox);
+	P.ThumbRadius = ThumbR;
 	return P;
 }
 
@@ -419,7 +473,9 @@ FDsTabsStyleParams FDsStyles::MakeTabsParams(const UDsTheme& T)
 	FDsTabsStyleParams P;
 	P.ContainerBrush = MakeRoundedBrush(T.SurfaceElevated, T.RadiusMD, T.BorderColor, T.BorderThin);
 	// Tab labels hold at their own metric regardless of the body ramp.
-	P.Font = T.MakeFontInfo(T.Metrics.TabLabelSize, EDsFontWeight::Bold);
+	P.Font = T.MakeLabelFont(T.Metrics.TabLabelSize);
+	P.LabelCase = GetTextCase(T.Label);
+	P.PlateSlant = T.Metrics.PlateSlant;
 	P.TabHeight = T.ScaleMetric(T.Metrics.TabHeight);
 	P.ContainerPadding = FMargin(T.GetSpace(EDsSpace::S1));
 	P.TabPadding = FMargin(T.GetSpace(EDsSpace::S3), 0.0f);
@@ -456,7 +512,8 @@ FDsTabsStyleParams FDsStyles::MakeTabsParams(const UDsTheme& T)
 	// soft accent wash with accent ink instead of a solid accent fill.
 	P.NavContainerBrush = MakeRoundedBrush(T.Surface, T.RadiusLG, T.BorderColor, T.BorderThin);
 	P.NavFont = T.MakeFontInfo(EDsTextRole::Body1);
-	P.NavFontActive = T.MakeFontInfo(T.Body1.Size, EDsFontWeight::Bold);
+	P.NavFontActive = T.MakeFontInfo(T.Body1.Size, EDsFontWeight::Bold, T.Body1.LetterSpacing);
+	P.NavCase = GetTextCase(T.Body1);
 	P.NavItemHeight = T.ScaleMetric(T.Metrics.NavItemHeight);
 	P.NavContainerPadding = FMargin(T.GetSpace(EDsSpace::S2));
 	P.NavItemPadding = FMargin(T.GetSpace(EDsSpace::S3), 0.0f);
@@ -506,9 +563,10 @@ FScrollBarStyle FDsStyles::MakeScrollBarStyle(const UDsTheme& T)
 	Style.SetVerticalBottomSlotImage(NoBrush);
 	Style.SetHorizontalTopSlotImage(NoBrush);
 	Style.SetHorizontalBottomSlotImage(NoBrush);
-	Style.SetNormalThumbImage(MakeRoundedBrush(T.BorderStrong, Thickness * 0.5f));
-	Style.SetHoveredThumbImage(MakeRoundedBrush(T.TextSecondary, Thickness * 0.5f));
-	Style.SetDraggedThumbImage(MakeRoundedBrush(T.TextSecondary, Thickness * 0.5f));
+	const float ThumbR = GetPillRadius(T, Thickness);
+	Style.SetNormalThumbImage(MakeRoundedBrush(T.BorderStrong, ThumbR));
+	Style.SetHoveredThumbImage(MakeRoundedBrush(T.TextSecondary, ThumbR));
+	Style.SetDraggedThumbImage(MakeRoundedBrush(T.TextSecondary, ThumbR));
 	Style.SetThickness(Thickness);
 	return Style;
 }
@@ -519,7 +577,7 @@ FProgressBarStyle FDsStyles::MakeProgressBarStyle(const UDsTheme& T, EDsAccent A
 	// Pill track and fill; the metric is ds-progress, taller bars are ds-meter.
 	// BarHeight is the bar's thickness; vertical bars swap the axes.
 	const float Height = BarHeight > 0.0f ? BarHeight : T.ScaleMetric(T.Metrics.ProgressBarHeight);
-	const float R = Height * 0.5f;
+	const float R = GetPillRadius(T, Height);
 	const float Length = T.GetSpace(EDsSpace::S8);
 	const FVector2f Size = bVertical ? FVector2f(Height, Length) : FVector2f(Length, Height);
 

@@ -98,7 +98,7 @@ void UDsBreadcrumb::ApplyDsStyle()
 			Parts->Links[Index]->Restyle(Theme, Segments[Index], Size, TEXT("ghost"));
 			// Ancestors read as secondary so the current page is the one that
 			// stands out; hover lifts them, which is what says "clickable".
-			Parts->Links[Index]->Label->SetFont(Theme.MakeFontInfo(EDsTextRole::Body2));
+			FDsStyles::SetTextRole(*Parts->Links[Index]->Label, Theme, EDsTextRole::Body2);
 			DsAccessibility::SetLabel(Parts->Links[Index]->Button, Segments[Index]);
 		}
 	}
@@ -116,7 +116,8 @@ void UDsBreadcrumb::ApplyDsStyle()
 
 	if (Parts->Current.IsValid())
 	{
-		Parts->Current->SetFont(Theme.MakeFontInfo(Theme.Body2.Size, EDsFontWeight::SemiBold));
+		Parts->Current->SetFont(Theme.MakeFontInfo(Theme.Body2.Size, EDsFontWeight::SemiBold, Theme.Body2.LetterSpacing));
+		Parts->Current->SetTransformPolicy(FDsStyles::GetTextCase(Theme.Body2));
 		Parts->Current->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 		Parts->Current->SetMargin(FMargin(Theme.GetSpace(EDsSpace::S2), 0.0f, 0.0f, 0.0f));
 	}

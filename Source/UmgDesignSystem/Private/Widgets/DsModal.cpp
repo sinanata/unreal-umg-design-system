@@ -156,12 +156,12 @@ void UDsModal::ApplyDsStyle()
 	MyCardBox->SetMaxDesiredWidth(Theme.ScaleMetric(Theme.Metrics.ModalMaxWidth));
 
 	MyTitle->SetText(Title);
-	MyTitle->SetFont(Theme.MakeFontInfo(EDsTextRole::H3));
+	FDsStyles::SetTextRole(*MyTitle, Theme, EDsTextRole::H3);
 	MyTitle->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 	MyTitle->SetVisibility(Title.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
 
 	MyMessage->SetText(Message);
-	MyMessage->SetFont(Theme.MakeFontInfo(EDsTextRole::Body1));
+	FDsStyles::SetTextRole(*MyMessage, Theme, EDsTextRole::Body1);
 	MyMessage->SetColorAndOpacity(FSlateColor(Theme.TextSecondary));
 	MyMessage->SetMargin(FMargin(0.0f, Theme.GetSpace(EDsSpace::S2), 0.0f,
 		Theme.GetSpace(EDsSpace::S5)));

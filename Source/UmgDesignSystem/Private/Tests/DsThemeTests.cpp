@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Sinan Ata. MIT License.
 
 #include "DsSettings.h"
+#include "DsStyles.h"
 #include "DsTestCommon.h"
 #include "DsTheme.h"
 #include "Misc/AutomationTest.h"
@@ -348,6 +349,55 @@ bool FDsThemeFontFallbackTest::RunTest(const FString& Parameters)
 	const FSlateFontInfo Caption = Theme->MakeFontInfo(EDsTextRole::Caption);
 	TestEqual(TEXT("Caption carries its tracking"),
 		Caption.LetterSpacing, Theme->Caption.LetterSpacing);
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// A role may be set in capitals, leaning, over a hard block; a control's label by its own.
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDsThemeTypeSettingTest,
+	"UmgDesignSystem.Theme.TypeSetting", DsTest::Flags)
+
+bool FDsThemeTypeSettingTest::RunTest(const FString& Parameters)
+{
+	UDsTheme* Theme = DsTest::MakeEmptyTheme();
+	Theme->ApplyPreset(EDsThemePreset::Dark);
+
+	// The presets ask for none of it: a project that never heard of these tokens draws what it drew.
+	TestEqual(TEXT("A preset's titles stand upright"), Theme->MakeFontInfo(EDsTextRole::H1).SkewAmount, 0.0f);
+	TestTrue(TEXT("A preset's text keeps its case"),
+		FDsStyles::GetTextCase(Theme->H1) == ETextTransformPolicy::None);
+	TestEqual(TEXT("A preset's label is the size the control asks for"), Theme->MakeLabelFont(16.0f).Size, 16.0f);
+	TestEqual(TEXT("A preset's text has no block behind it"),
+		FDsStyles::GetTextShadowOffset(*Theme, Theme->H1), FVector2f::ZeroVector);
+	TestEqual(TEXT("A preset's pill is a pill"), FDsStyles::GetPillRadius(*Theme, 24.0f), 12.0f);
+
+	Theme->H1.bAllCaps = true;
+	Theme->H1.Slant = 9.0f;
+	Theme->H1.ShadowOffset = 0.1f;
+	Theme->H1.Size = 30.0f;
+	Theme->Label.Size = 80.0f;
+	Theme->Label.Slant = 9.0f;
+	Theme->Label.LetterSpacing = 20;
+	Theme->Metrics.PillRoundness = 0.0f;
+
+	TestEqual(TEXT("A slant is an angle, a skew its tangent"),
+		Theme->MakeFontInfo(EDsTextRole::H1).SkewAmount, FMath::Tan(FMath::DegreesToRadians(9.0f)), 0.0001f);
+	TestTrue(TEXT("Capitals are asked of the block"),
+		FDsStyles::GetTextCase(Theme->H1) == ETextTransformPolicy::ToUpper);
+	TestEqual(TEXT("The block is a share of the size"),
+		FDsStyles::GetTextShadowOffset(*Theme, Theme->H1), FVector2f(3.0f, 3.0f));
+
+	const FSlateFontInfo Label = Theme->MakeLabelFont(20.0f, 90);
+	TestEqual(TEXT("A label is a share of the control's own size"), Label.Size, 16.0f, 0.01f);
+	TestEqual(TEXT("A label's tracking adds to the control's"), Label.LetterSpacing, 110);
+	TestTrue(TEXT("A label leans"), Label.SkewAmount > 0.0f);
+	TestEqual(TEXT("A square theme has no pills"), FDsStyles::GetPillRadius(*Theme, 24.0f), 0.0f);
+
+	const FTextBlockStyle Style = FDsStyles::MakeTextStyle(*Theme, EDsTextRole::H1, EDsTextTone::Default);
+	TestTrue(TEXT("A text style carries the case"), Style.TransformPolicy == ETextTransformPolicy::ToUpper);
+	TestEqual(TEXT("A text style carries the block"), Style.ShadowColorAndOpacity, Theme->TextShadow);
 	return true;
 }
 

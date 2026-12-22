@@ -81,7 +81,7 @@ void UDsStepper::ApplyDsStyle()
 		ValuePrefix, FText::AsNumber(Value), ValueSuffix);
 
 	MyValueText->SetText(Shown);
-	MyValueText->SetFont(Theme.MakeFontInfo(Theme.Body1.Size, EDsFontWeight::Bold));
+	FDsStyles::SetLabelStyle(*MyValueText, Theme, Theme.Body1.Size);
 	MyValueText->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 	// Wide enough for the largest value in range, so pressing does not resize
 	// the control and shuffle everything beside it.

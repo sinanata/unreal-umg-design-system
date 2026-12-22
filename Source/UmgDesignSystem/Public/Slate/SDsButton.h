@@ -30,6 +30,19 @@ public:
 	/** Seconds for a full press or release travel. Zero snaps (reduced motion). */
 	void SetPressAnimDuration(float InSeconds) { PressAnimDuration = InSeconds; }
 
+	/**
+	 * Degrees the button's plate leans forward, its focus ring with it. The
+	 * label and the glyph stay as they were set. Zero is an upright box.
+	 */
+	void SetPlateSlant(float InDegrees);
+
+	/** SButton keeps its style to itself, and a leaning plate is painted here: this remembers it on the way through. */
+	void SetButtonStyle(const FButtonStyle* InStyle)
+	{
+		PlateStyle = InStyle;
+		SButton::SetButtonStyle(InStyle);
+	}
+
 	/** Focus ring tokens, plus the corner radius the ring should follow. */
 	void SetFocusRingParams(const FDsFocusRingParams& InParams, float InCornerRadius);
 
@@ -58,4 +71,8 @@ private:
 
 	FDsFocusRingParams FocusParams;
 	float FocusCornerRadius = 8.0f;
+
+	/** Owned by whoever set it, exactly as SButton's own pointer is. */
+	const FButtonStyle* PlateStyle = nullptr;
+	float PlateSlant = 0.0f;
 };

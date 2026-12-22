@@ -10,6 +10,7 @@
 #include "Slate/SDsFocusRing.h"
 #include "DsFocus.h"
 #include "Slate/SDsRangeSlider.h"
+#include "Slate/SDsTabStrip.h"
 #include "UObject/UObjectIterator.h"
 
 #include "Widgets/DsAccordion.h"
@@ -189,7 +190,7 @@ bool FDsWidgetPermutationTest::RunTest(const FString& Parameters)
 	// space the style registry actually has to cover.
 	for (int32 V = 0; V <= static_cast<int32>(EDsButtonVariant::Danger); ++V)
 	{
-		for (int32 S = 0; S <= static_cast<int32>(EDsControlSize::Large); ++S)
+		for (int32 S = 0; S <= static_cast<int32>(EDsControlSize::XLarge); ++S)
 		{
 			for (const bool bIcon : { false, true })
 			{
@@ -524,6 +525,37 @@ bool FDsFocusEntryTest::RunTest(const FString& Parameters)
 
 	Button->ReleaseSlateResources(true);
 	Tree->RemoveFromRoot();
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDsTabStripTest,
+	"UmgDesignSystem.Widgets.TabStrip", DsTest::Flags)
+
+bool FDsTabStripTest::RunTest(const FString& Parameters)
+{
+	// Room for everyone: an even split, whatever the labels ask for.
+	const TArray<float> Even = SDsTabStrip::ShareWidths({ 40.0f, 90.0f, 60.0f }, 300.0f);
+	TestTrue(TEXT("An even split"), Even == TArray<float>({ 100.0f, 100.0f, 100.0f }));
+
+	// One label longer than its share keeps its width, the others share the rest.
+	const TArray<float> Long = SDsTabStrip::ShareWidths({ 40.0f, 160.0f, 60.0f }, 300.0f);
+	TestTrue(TEXT("The long label is whole"), Long == TArray<float>({ 70.0f, 160.0f, 70.0f }));
+
+	// ...which can leave another one short of its share in turn.
+	const TArray<float> Again = SDsTabStrip::ShareWidths({ 20.0f, 160.0f, 90.0f }, 300.0f);
+	TestTrue(TEXT("And so is the next one"), Again == TArray<float>({ 50.0f, 160.0f, 90.0f }));
+
+	// A strip sized by its labels gives each of them exactly what it asked for.
+	const TArray<float> Tight = SDsTabStrip::ShareWidths({ 40.0f, 160.0f, 60.0f }, 260.0f);
+	TestTrue(TEXT("As wide as its labels"), Tight == TArray<float>({ 40.0f, 160.0f, 60.0f }));
+
+	// And one with no room takes the same part off each.
+	const TArray<float> Narrow = SDsTabStrip::ShareWidths({ 40.0f, 160.0f, 60.0f }, 130.0f);
+	TestTrue(TEXT("Half of what they ask"), Narrow == TArray<float>({ 20.0f, 80.0f, 30.0f }));
+
+	TestTrue(TEXT("No tabs, no widths"), SDsTabStrip::ShareWidths({}, 100.0f).IsEmpty());
 	return true;
 }
 

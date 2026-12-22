@@ -20,6 +20,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDsTabsChangedEvent, int32, TabIndex
  *
  * Horizontal (ds-tabs): 32px pill tabs sharing the width of a 4px-padded
  * elevated container; the active tab wears the accent with on-accent ink.
+ * The width is shared evenly for as long as every label fits its share; a
+ * longer label takes what it needs first.
  *
  * Vertical (side nav): 40px items with optional leading icons stacked in a
  * surface panel; the active item wears a soft accent wash with accent ink

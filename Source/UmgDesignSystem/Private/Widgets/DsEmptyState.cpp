@@ -78,12 +78,12 @@ void UDsEmptyState::ApplyDsStyle()
 	MyIconBox->SetVisibility(Icon.IsNone() ? EVisibility::Collapsed : EVisibility::Visible);
 
 	MyTitle->SetText(Title);
-	MyTitle->SetFont(Theme.MakeFontInfo(EDsTextRole::H3));
+	FDsStyles::SetTextRole(*MyTitle, Theme, EDsTextRole::H3);
 	MyTitle->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 	MyTitle->SetVisibility(Title.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
 
 	MyMessage->SetText(Message);
-	MyMessage->SetFont(Theme.MakeFontInfo(EDsTextRole::Body1));
+	FDsStyles::SetTextRole(*MyMessage, Theme, EDsTextRole::Body1);
 	MyMessage->SetColorAndOpacity(FSlateColor(Theme.TextSecondary));
 	MyMessage->SetMargin(FMargin(0.0f, Theme.GetSpace(EDsSpace::S2), 0.0f, 0.0f));
 	MyMessage->SetVisibility(Message.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
@@ -99,6 +99,7 @@ void UDsEmptyState::ApplyDsStyle()
 	MyAction->SetFocusRingParams(FDsStyles::MakeFocusRingParams(Theme), Theme.RadiusMD);
 	MyActionLabel->SetText(ActionText);
 	MyActionLabel->SetFont(FDsStyles::GetButtonFont(Theme, EDsControlSize::Medium));
+	MyActionLabel->SetTransformPolicy(FDsStyles::GetTextCase(Theme.Label));
 	MyActionBox->SetHeightOverride(Theme.GetControlHeight(EDsControlSize::Medium));
 	MyActionBox->SetPadding(FMargin(0.0f, Theme.GetSpace(EDsSpace::S5), 0.0f, 0.0f));
 	MyActionBox->SetVisibility(bHasAction ? EVisibility::Visible : EVisibility::Collapsed);

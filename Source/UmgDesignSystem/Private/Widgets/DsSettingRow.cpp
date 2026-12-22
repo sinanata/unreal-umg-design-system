@@ -74,11 +74,11 @@ void UDsSettingRow::ApplyDsStyle()
 	MyRow->SetPadding(FMargin(0.0f, Theme.GetSpace(EDsSpace::S3)));
 
 	MyLabel->SetText(Label);
-	MyLabel->SetFont(Theme.MakeFontInfo(EDsTextRole::Body1));
+	FDsStyles::SetTextRole(*MyLabel, Theme, EDsTextRole::Body1);
 	MyLabel->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 
 	MyDescription->SetText(Description);
-	MyDescription->SetFont(Theme.MakeFontInfo(EDsTextRole::Body2));
+	FDsStyles::SetTextRole(*MyDescription, Theme, EDsTextRole::Body2);
 	MyDescription->SetColorAndOpacity(FSlateColor(Theme.TextSecondary));
 	MyDescription->SetMargin(FMargin(0.0f, Theme.GetSpace(EDsSpace::S1), 0.0f, 0.0f));
 	MyDescription->SetVisibility(Description.IsEmpty()

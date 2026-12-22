@@ -9,7 +9,7 @@
 #include "Styling/SlateBrush.h"
 #include "DsBadge.generated.h"
 
-class SBorder;
+class SDsPlate;
 class SBox;
 class STextBlock;
 
@@ -65,7 +65,7 @@ private:
 
 	FSlateBrush BadgeBrush;
 	TSharedPtr<SBox> MyBox;
-	TSharedPtr<SBorder> MyBorder;
+	TSharedPtr<SDsPlate> MyBorder;
 	TSharedPtr<STextBlock> MyText;
 	FDsThemeBinding ThemeBinding;
 };

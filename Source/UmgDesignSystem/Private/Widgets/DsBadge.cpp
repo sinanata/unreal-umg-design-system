@@ -5,7 +5,7 @@
 #include "DsAccessibility.h"
 #include "DsStyles.h"
 #include "DsTheme.h"
-#include "Widgets/Layout/SBorder.h"
+#include "Slate/SDsPlate.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -15,7 +15,7 @@ TSharedRef<SWidget> UDsBadge::RebuildWidget()
 {
 	MyText = SNew(STextBlock);
 
-	MyBorder = SNew(SBorder)
+	MyBorder = SNew(SDsPlate)
 		.BorderImage(&BadgeBrush)
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
@@ -54,15 +54,16 @@ void UDsBadge::ApplyDsStyle()
 
 	// ds-badge: radius-sm corners; ds-tag: a true pill (height / 2), computed
 	// at draw time rather than carried as a pill-radius token.
-	const float Radius = bPill ? Height * 0.5f : Theme.RadiusSM;
+	const float Radius = bPill ? FDsStyles::GetPillRadius(Theme, Height) : Theme.RadiusSM;
 	BadgeBrush = FDsStyles::MakeRoundedBrush(Fill, Radius);
 	MyBorder->SetBorderImage(&BadgeBrush);
+	MyBorder->SetSlant(Theme.Metrics.PlateSlant);
 	MyBorder->SetPadding(FMargin(
 		bPill ? Theme.GetSpace(EDsSpace::S3) : Theme.GetSpace(EDsSpace::S2), 0.0f));
 
-	// Caption-size bold with 1px-equivalent tracking.
+	// Caption size with 1px-equivalent tracking.
 	MyText->SetText(Text);
-	MyText->SetFont(Theme.MakeFontInfo(Theme.Caption.Size, EDsFontWeight::Bold, 90));
+	FDsStyles::SetLabelStyle(*MyText, Theme, Theme.Caption.Size, 90);
 	MyText->SetColorAndOpacity(FSlateColor(TextColor));
 
 	DsAccessibility::SetLabel(MyBox, Text);

@@ -284,6 +284,7 @@ FString FDsTokenIO::ExportToJson(const UDsTheme& T)
 	Control->SetObjectField(TEXT("height-sm"), MakeDimensionToken(T.Metrics.ControlHeightSmall));
 	Control->SetObjectField(TEXT("height-md"), MakeDimensionToken(T.Metrics.ControlHeightMedium));
 	Control->SetObjectField(TEXT("height-lg"), MakeDimensionToken(T.Metrics.ControlHeightLarge));
+	Control->SetObjectField(TEXT("height-xl"), MakeDimensionToken(T.Metrics.ControlHeightXLarge));
 	Control->SetObjectField(TEXT("textbox-height"), MakeDimensionToken(T.Metrics.TextBoxHeight));
 	Control->SetObjectField(TEXT("textarea-min-height"), MakeDimensionToken(T.Metrics.TextAreaMinHeight));
 	Control->SetObjectField(TEXT("tab-height"), MakeDimensionToken(T.Metrics.TabHeight));
@@ -322,6 +323,18 @@ FString FDsTokenIO::ExportToJson(const UDsTheme& T)
 		Tracking->SetStringField(KeyType, TEXT("number"));
 		Tracking->SetNumberField(KeyValue, Role.LetterSpacing);
 		Group->SetObjectField(TEXT("tracking"), Tracking);
+		TSharedRef<FJsonObject> Case = MakeShared<FJsonObject>();
+		Case->SetStringField(KeyType, TEXT("string"));
+		Case->SetStringField(KeyValue, Role.bAllCaps ? TEXT("uppercase") : TEXT("none"));
+		Group->SetObjectField(TEXT("case"), Case);
+		TSharedRef<FJsonObject> Slant = MakeShared<FJsonObject>();
+		Slant->SetStringField(KeyType, TEXT("number"));
+		Slant->SetNumberField(KeyValue, Role.Slant);
+		Group->SetObjectField(TEXT("slant"), Slant);
+		TSharedRef<FJsonObject> Shadow = MakeShared<FJsonObject>();
+		Shadow->SetStringField(KeyType, TEXT("number"));
+		Shadow->SetNumberField(KeyValue, Role.ShadowOffset);
+		Group->SetObjectField(TEXT("shadow"), Shadow);
 		Parent->SetObjectField(Name, Group);
 	};
 
@@ -332,6 +345,7 @@ FString FDsTokenIO::ExportToJson(const UDsTheme& T)
 	AddRole(Typography, TEXT("body1"), T.Body1);
 	AddRole(Typography, TEXT("body2"), T.Body2);
 	AddRole(Typography, TEXT("caption"), T.Caption);
+	AddRole(Typography, TEXT("label"), T.Label);
 	Root->SetObjectField(TEXT("typography"), Typography);
 
 	// ---- duration ----
@@ -491,6 +505,7 @@ int32 FDsTokenIO::ImportFromJson(UDsTheme& T, const FString& Json, TArray<FStrin
 	bMetrics |= ReadDimension(Root, TEXT("dimension/control/height-sm"), T.Metrics.ControlHeightSmall, OutProblems);
 	bMetrics |= ReadDimension(Root, TEXT("dimension/control/height-md"), T.Metrics.ControlHeightMedium, OutProblems);
 	bMetrics |= ReadDimension(Root, TEXT("dimension/control/height-lg"), T.Metrics.ControlHeightLarge, OutProblems);
+	bMetrics |= ReadDimension(Root, TEXT("dimension/control/height-xl"), T.Metrics.ControlHeightXLarge, OutProblems);
 	bMetrics |= ReadDimension(Root, TEXT("dimension/control/textbox-height"), T.Metrics.TextBoxHeight, OutProblems);
 	bMetrics |= ReadDimension(Root, TEXT("dimension/control/textarea-min-height"), T.Metrics.TextAreaMinHeight, OutProblems);
 	bMetrics |= ReadDimension(Root, TEXT("dimension/control/tab-height"), T.Metrics.TabHeight, OutProblems);
@@ -532,6 +547,28 @@ int32 FDsTokenIO::ImportFromJson(UDsTheme& T, const FString& Json, TArray<FStrin
 				bAny = true;
 			}
 		}
+		const TSharedPtr<FJsonObject>* Case = FindToken(Root, FString(Path) + TEXT("/case"));
+		if (Case && Case->IsValid())
+		{
+			FString Written;
+			if ((*Case)->TryGetStringField(KeyValue, Written))
+			{
+				Role.bAllCaps = Written.Equals(TEXT("uppercase"), ESearchCase::IgnoreCase);
+				bAny = true;
+			}
+		}
+		auto ReadNumber = [&Root, Path, &bAny](const TCHAR* Name, float& OutValue)
+		{
+			const TSharedPtr<FJsonObject>* Token = FindToken(Root, FString(Path) + Name);
+			double Number = 0.0;
+			if (Token && Token->IsValid() && (*Token)->TryGetNumberField(KeyValue, Number))
+			{
+				OutValue = static_cast<float>(Number);
+				bAny = true;
+			}
+		};
+		ReadNumber(TEXT("/slant"), Role.Slant);
+		ReadNumber(TEXT("/shadow"), Role.ShadowOffset);
 		return bAny;
 	};
 
@@ -541,6 +578,7 @@ int32 FDsTokenIO::ImportFromJson(UDsTheme& T, const FString& Json, TArray<FStrin
 	Mark(ReadRole(TEXT("typography/body1"), T.Body1), TEXT("Body1"));
 	Mark(ReadRole(TEXT("typography/body2"), T.Body2), TEXT("Body2"));
 	Mark(ReadRole(TEXT("typography/caption"), T.Caption), TEXT("Caption"));
+	Mark(ReadRole(TEXT("typography/label"), T.Label), TEXT("Label"));
 
 	// Primitives and project tokens: whole groups, keyed by name.
 	auto ReadColorGroup = [&Root](const TCHAR* Path, TMap<FName, FLinearColor>& OutMap)

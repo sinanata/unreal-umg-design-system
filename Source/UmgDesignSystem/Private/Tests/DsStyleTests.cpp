@@ -23,7 +23,7 @@ bool FDsStyleBuilderTest::RunTest(const FString& Parameters)
 	// - this is the permutation sweep that catches a missing registry entry.
 	for (int32 V = 0; V <= static_cast<int32>(EDsButtonVariant::Danger); ++V)
 	{
-		for (int32 S = 0; S <= static_cast<int32>(EDsControlSize::Large); ++S)
+		for (int32 S = 0; S <= static_cast<int32>(EDsControlSize::XLarge); ++S)
 		{
 			const EDsButtonVariant Variant = static_cast<EDsButtonVariant>(V);
 			const EDsControlSize Size = static_cast<EDsControlSize>(S);
@@ -192,6 +192,9 @@ bool FDsTokenIoTest::RunTest(const FString& Parameters)
 	Source->Primary.Base = UDsTheme::Hex(0xFF6B35);
 	Source->RadiusLG = 3.0f;
 	Source->Metrics.ControlHeightLarge = 52.0f;
+	Source->H1.bAllCaps = true;
+	Source->H1.Slant = 9.0f;
+	Source->Label.Size = 92.0f;
 	Source->Primitives.Add(TEXT("brand.orange"), UDsTheme::Hex(0xFF6B35));
 
 	const FString Json = FDsTokenIO::ExportToJson(*Source);
@@ -212,6 +215,9 @@ bool FDsTokenIoTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("A radius survived the round trip"), Target->RadiusLG, Source->RadiusLG, 0.01f);
 	TestEqual(TEXT("A component metric survived the round trip"),
 		Target->Metrics.ControlHeightLarge, Source->Metrics.ControlHeightLarge, 0.01f);
+	TestTrue(TEXT("Capitals survived the round trip"), Target->H1.bAllCaps);
+	TestEqual(TEXT("A slant survived the round trip"), Target->H1.Slant, 9.0f, 0.01f);
+	TestEqual(TEXT("The label role survived the round trip"), Target->Label.Size, 92.0f, 0.01f);
 	TestEqual(TEXT("A primitive survived the round trip"),
 		Target->GetPrimitive(TEXT("brand.orange")), Source->Primitives[TEXT("brand.orange")]);
 

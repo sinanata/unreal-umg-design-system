@@ -136,7 +136,7 @@ void UDsInputPrompt::ApplyDsStyle()
 	}
 
 	MyLabel->SetText(Label);
-	MyLabel->SetFont(Theme.MakeFontInfo(Theme.Caption.Size, EDsFontWeight::Bold));
+	FDsStyles::SetLabelStyle(*MyLabel, Theme, Theme.Caption.Size);
 	MyLabel->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 	MyLabel->SetVisibility(bUseGlyph ? EVisibility::Collapsed : EVisibility::Visible);
 

@@ -7,7 +7,7 @@ repo itself.
 ## What this project is
 
 A source-only Unreal Engine 5.8 plugin (class prefix `Ds`) providing design
-tokens (`UDsTheme`), 40+ themed UMG widgets, a 212-icon SVG set, runtime
+tokens (`UDsTheme`), 40+ themed UMG widgets, a 213-icon SVG set, runtime
 theming, focus and screen-reader support, and a W3C design-token pipeline. It
 ships **no content assets**; everything is C++.
 
@@ -72,7 +72,7 @@ Three modules: `UmgDesignSystem` (runtime), `UmgDesignSystemEditor`, and
    in `UDsTheme::ButtonVariants` and set `UDsButton::CustomVariant` — do not edit
    the enum, and do not fork.
 
-10. **Pills are `Height * 0.5f` at draw time.** Do not invent pill-radius tokens.
+10. **Pills are `FDsStyles::GetPillRadius(Theme, Height)` at draw time.** Do not invent pill-radius tokens.
 
 11. **Label icon-only controls.** Every widget labels itself for a screen reader
     from its visible text; an icon-only button has none, so fill in
@@ -119,7 +119,7 @@ Three modules: `UmgDesignSystem` (runtime), `UmgDesignSystemEditor`, and
 
 ```
 UmgDesignSystem.uplugin          descriptor (EnabledByDefault, EngineVersion 5.8.0)
-Resources/Icons/*.svg            the 212-icon set (staged NonUFS at package time)
+Resources/Icons/*.svg            the 213-icon set (staged NonUFS at package time)
 Source/UmgDesignSystem/          runtime module
   Public/
     DsTypes.h                    every enum

@@ -72,6 +72,17 @@ values.
 Six roles — `H1`, `H2`, `H3`, `Body1`, `Body2`, `Caption` — each carrying size,
 weight, and tracking. `TextScale` multiplies all six for accessibility.
 
+A role can also say how it is *set*: `bAllCaps` draws it in capitals however its
+text was written, `Slant` leans the letters forward by an angle, and
+`ShadowOffset` puts a hard block of `TextShadow` behind them, as a share of the
+size. All three are off in the built-in presets. `UDsText::bAsWritten` keeps the
+case of words that are somebody's own - a message, a code to copy.
+
+`Label` is the seventh entry: how a control's own label is set - a button, a tab,
+a badge, a stepper's value. Every control keeps its own label size, so `Label.Size`
+is a percentage of it, and `Label.LetterSpacing` is added to what the control asks
+for. In code, `MakeLabelFont(ControlSize)` and `FDsStyles::SetLabelStyle`.
+
 ### Metrics
 
 Component geometry lives in `Metrics` (`FDsMetrics`): control heights per size,
@@ -87,8 +98,17 @@ density, touch targets, and a console scale were impossible.
 Radii `XS`…`XL` (4/6/8/12/16). Spacing `S1`…`S8` (4/8/12/16/20/24/32). Borders
 `BorderThin` and `BorderRegular`. Motion `MotionFast` and `MotionMedium`.
 
-Pills are **not** a token: Slate's rounded-box brush takes exact radii, so a pill
-is `Height * 0.5f` at draw time.
+A pill's radius is **not** a token: Slate's rounded-box brush takes exact radii, so
+it is worked out at draw time - `FDsStyles::GetPillRadius(Theme, Height)`, half the
+height times `Metrics.PillRoundness` (1 is a pill, 0 a square end).
+
+### Plates
+
+`Metrics.PlateSlant` leans the plate behind a button, an active tab and a badge
+forward by an angle, its focus ring with it; what is written on it stays as it was
+set. Layout does not change: the plate overhangs its own box by half its height
+times the angle's tangent, which a control's padding is there to take. A theme
+whose type leans gives its plates the same angle.
 
 ## Density and scale
 

@@ -104,7 +104,8 @@ void UDsAccordion::ApplyDsStyle()
 	Header->Button->SetFocusRingParams(FDsStyles::MakeFocusRingParams(Theme), Theme.RadiusMD);
 
 	MyTitle->SetText(Title);
-	MyTitle->SetFont(Theme.MakeFontInfo(Theme.Body1.Size, EDsFontWeight::SemiBold));
+	MyTitle->SetFont(Theme.MakeFontInfo(Theme.Body1.Size, EDsFontWeight::SemiBold, Theme.Body1.LetterSpacing));
+	MyTitle->SetTransformPolicy(FDsStyles::GetTextCase(Theme.Body1));
 
 	const float IconSize = Theme.GetIconSize(EDsIconSize::SM);
 	const bool bHasIcon = !Icon.IsNone();

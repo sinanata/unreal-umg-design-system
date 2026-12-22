@@ -7,6 +7,7 @@
 #include "DsTheme.h"
 #include "Widgets/Images/SImage.h"
 #include "Slate/SDsButton.h"
+#include "Slate/SDsTabStrip.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -130,7 +131,7 @@ void UDsTabs::RebuildTabs()
 	else
 	{
 		// Tabs share the strip's width equally and never shrink below text.
-		TSharedRef<SHorizontalBox> Strip = SNew(SHorizontalBox);
+		TSharedRef<SDsTabStrip> Strip = SNew(SDsTabStrip);
 		for (int32 Index = 0; Index < TabLabels.Num(); ++Index)
 		{
 			TSharedPtr<SDsButton> Button;
@@ -165,6 +166,7 @@ void UDsTabs::RefreshTabStates()
 				? (bActive ? &Params.ActiveNavItem : &Params.InactiveNavItem)
 				: (bActive ? &Params.ActiveTab : &Params.InactiveTab));
 			TabButtons[Index]->SetFocusRingParams(Params.Focus, Params.TabRadius);
+			TabButtons[Index]->SetPlateSlant(Params.PlateSlant);
 			// Tabs do not take the press-scale bounce: a strip of them jumping
 			// around reads as noise rather than feedback.
 			TabButtons[Index]->SetPressScale(1.0f);
@@ -178,6 +180,7 @@ void UDsTabs::RefreshTabStates()
 			TabTexts[Index]->SetFont(bVertical
 				? (bActive ? Params.NavFontActive : Params.NavFont)
 				: Params.Font);
+			TabTexts[Index]->SetTransformPolicy(bVertical ? Params.NavCase : Params.LabelCase);
 		}
 	}
 }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Layout/Geometry.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/WidgetStyle.h"
@@ -25,6 +26,22 @@ namespace DsSlateDraw
 		FLinearColor Tint = Brush.GetTint(InWidgetStyle) * InWidgetStyle.GetColorAndOpacityTint();
 		Tint.A *= ExtraAlpha;
 		return Tint;
+	}
+
+	/**
+	 * The same box leaning forward about its own middle, the way an italic does:
+	 * the top goes right by as much as the foot goes left. Layout is untouched,
+	 * so a plate overhangs its own box by half its height times the angle's
+	 * tangent on each side - what a control's padding is there to take.
+	 */
+	inline FGeometry Slant(const FGeometry& Geo, float Degrees)
+	{
+		if (FMath::IsNearlyZero(Degrees))
+		{
+			return Geo;
+		}
+		return Geo.MakeChild(FSlateRenderTransform(
+			FShear2D(FVector2f(-FMath::Tan(FMath::DegreesToRadians(Degrees)), 0.0f))));
 	}
 
 	inline void DrawBrush(FSlateWindowElementList& OutDrawElements, int32 Layer, const FGeometry& Geo,

@@ -305,7 +305,7 @@ The layout behind the gallery's own section grid, and behind any inventory, pale
 
 *Extends `UWidget`.*
 
-A themed vector icon: pick a name from the 212-icon set (plus any project icons), a size preset, and a tone.
+A themed vector icon: pick a name from the 213-icon set (plus any project icons), a size preset, and a tone.
 
 Rasterized from SVG at the exact on-screen pixel size, so icons stay crisp at any DPI or UI scale.
 
@@ -859,7 +859,7 @@ The blur is a pass over everything under the pane, so a blurred pane is for pane
 
 A tab strip in two orientations.
 
-Horizontal (ds-tabs): 32px pill tabs sharing the width of a 4px-padded elevated container; the active tab wears the accent with on-accent ink.
+Horizontal (ds-tabs): 32px pill tabs sharing the width of a 4px-padded elevated container; the active tab wears the accent with on-accent ink. The width is shared evenly for as long as every label fits its share; a longer label takes what it needs first.
 
 Vertical (side nav): 40px items with optional leading icons stacked in a surface panel; the active item wears a soft accent wash with accent ink and a bold label - a quieter statement of the same idea.
 
@@ -891,11 +891,13 @@ Wrapping defaults on, because prose should wrap; uncheck AutoWrapText for single
 | --- | --- | --- | --- |
 | `Role` | `EDsTextRole` | `EDsTextRole::Body1` |  |
 | `Tone` | `EDsTextTone` | `EDsTextTone::Default` |  |
+| `bAsWritten` | `bool` | `false` | Keep the case the text was written in, whatever the role asks for. |
 
 **Blueprint API:**
 
 - `SetRole(EDsTextRole InRole)`
 - `SetTone(EDsTextTone InTone)`
+- `SetAsWritten(bool bInAsWritten)`
 - `SetRoleAndText(EDsTextRole InRole, FText InText)` - Role and text in one call - the common case when populating a screen.
 
 ## UDsTextArea

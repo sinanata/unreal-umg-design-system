@@ -88,11 +88,11 @@ public:
 		}
 	}
 
-	void SetLabelStyle(const FSlateFontInfo& InFont, const FLinearColor& InInk)
+	void SetLabelStyle(const UDsTheme& Theme, const FLinearColor& InInk)
 	{
 		if (LabelText.IsValid())
 		{
-			LabelText->SetFont(InFont);
+			FDsStyles::SetLabelStyle(*LabelText, Theme, Theme.Caption.Size, 90);
 			LabelText->SetColorAndOpacity(FSlateColor(InInk));
 		}
 	}
@@ -503,7 +503,7 @@ TSharedRef<FDsDragDropOp> FDsDragDropOp::New(UDsDragChip* InSourceChip)
 	Operation->GhostInk = InSourceChip->bAccented ? Theme.Primary.Base : Theme.TextSecondary;
 	Operation->GhostBrush = FDsStyles::MakeRoundedBrush(
 		Theme.SurfaceElevated, Theme.RadiusLG, Theme.Primary.Base, Theme.BorderRegular);
-	Operation->GhostFont = Theme.MakeFontInfo(Theme.Caption.Size, EDsFontWeight::Bold, 90);
+	Operation->GhostFont = Theme.MakeLabelFont(Theme.Caption.Size, 90);
 	if (Operation->bGhostHasIcon)
 	{
 		Operation->GhostIconBrush = UDsIconLibrary::MakeIconBrush(
@@ -529,6 +529,7 @@ TSharedRef<FDsDragDropOp> FDsDragDropOp::New(UDsDragChip* InSourceChip)
 			SNew(STextBlock)
 			.Text(Operation->GhostLabel)
 			.Font(Operation->GhostFont)
+			.TransformPolicy(FDsStyles::GetTextCase(Theme.Label))
 			.ColorAndOpacity(FSlateColor(Operation->GhostInk))
 		];
 
@@ -612,7 +613,7 @@ void UDsDragChip::ApplyDsStyle()
 
 	if (MyChip.IsValid())
 	{
-		MyChip->SetLabelStyle(Theme.MakeFontInfo(Theme.Caption.Size, EDsFontWeight::Bold, 90), Ink);
+		MyChip->SetLabelStyle(Theme, Ink);
 		MyChip->SetFocusRing(FDsStyles::MakeFocusRingParams(Theme), Theme.RadiusLG);
 		MyChip->SetMetrics(
 			Theme.ScaleMetric(Theme.Metrics.ChipHeight),

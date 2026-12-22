@@ -15,6 +15,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "Styling/CoreStyle.h"
+#include "UObject/UObjectThreadContext.h"
 #include "UObject/UnrealType.h"
 
 // ---------------------------------------------------------------------------
@@ -296,7 +297,10 @@ void UDsTheme::ApplyPreset(EDsThemePreset Preset)
 	Body1   = FDsTypeRole(13.0f, EDsFontWeight::Regular);
 	Body2   = FDsTypeRole(11.0f, EDsFontWeight::Regular);
 	Caption = FDsTypeRole(11.0f, EDsFontWeight::Medium, 45); // ~0.5px tracking at 11px
+	Label   = FDsTypeRole(100.0f, EDsFontWeight::Bold); // a percentage: controls size their own labels
 	TextScale = 1.0f;
+
+	TextShadow = FLinearColor(0.0f, 0.0f, 0.0f, 0.6f);
 
 	RadiusXS = 4.0f;
 	RadiusSM = 6.0f;
@@ -589,9 +593,13 @@ void UDsTheme::RefreshDerived()
 	if (!FontFamily.IsNull())
 	{
 		// Prefer an already-loaded font; only pay for a synchronous load when
-		// we are not inside the async loader (PostLoad can run there).
+		// we are not inside the loader ourselves (PostLoad can run there). That
+		// is not the question IsAsyncLoading() answers: it is true while anything
+		// at all is being streamed, so a theme set at start-up kept the engine's
+		// font for every widget built until the queue ran dry.
+		const bool bInsideLoader = IsInAsyncLoadingThread() || FUObjectThreadContext::Get().IsRoutingPostLoad;
 		ResolvedFont = FontFamily.Get();
-		if (!ResolvedFont && !IsAsyncLoading())
+		if (!ResolvedFont && !bInsideLoader)
 		{
 			ResolvedFont = FontFamily.LoadSynchronous();
 		}
@@ -735,6 +743,7 @@ float UDsTheme::GetControlHeight(EDsControlSize Size) const
 	{
 	case EDsControlSize::Small: Raw = Metrics.ControlHeightSmall; break;
 	case EDsControlSize::Large: Raw = Metrics.ControlHeightLarge; break;
+	case EDsControlSize::XLarge: Raw = Metrics.ControlHeightXLarge; break;
 	case EDsControlSize::Medium:
 	default: break;
 	}
@@ -855,10 +864,29 @@ FName UDsTheme::VariantName(EDsBadgeVariant Variant)
 	}
 }
 
+namespace
+{
+	/** FreeType shears by a ratio, not an angle: how far a point moves for each unit it stands above the baseline. */
+	float SkewOf(const FDsTypeRole& Type)
+	{
+		return FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(Type.Slant, -30.0f, 30.0f)));
+	}
+}
+
 FSlateFontInfo UDsTheme::MakeFontInfo(EDsTextRole Role) const
 {
 	const FDsTypeRole& R = GetTypeRole(Role);
-	return MakeFontInfo(R.Size, R.Weight, R.LetterSpacing);
+	FSlateFontInfo Info = MakeFontInfo(R.Size, R.Weight, R.LetterSpacing);
+	Info.SkewAmount = SkewOf(R);
+	return Info;
+}
+
+FSlateFontInfo UDsTheme::MakeLabelFont(float ControlSize, int32 LetterSpacing) const
+{
+	FSlateFontInfo Info = MakeFontInfo(ControlSize * Label.Size / 100.0f, Label.Weight,
+		Label.LetterSpacing + LetterSpacing);
+	Info.SkewAmount = SkewOf(Label);
+	return Info;
 }
 
 FSlateFontInfo UDsTheme::MakeFontInfo(float Size, EDsFontWeight Weight, int32 LetterSpacing) const

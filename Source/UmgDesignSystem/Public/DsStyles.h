@@ -7,7 +7,9 @@
 #include "Styling/SlateTypes.h"
 #include "DsTypes.h"
 
+class STextBlock;
 class UDsTheme;
+struct FDsTypeRole;
 
 /** The focus ring's tokens, carried into raw-paint widgets. */
 struct UMGDESIGNSYSTEM_API FDsFocusRingParams
@@ -54,7 +56,8 @@ struct UMGDESIGNSYSTEM_API FDsToggleStyleParams
 	float MotionFast = 0.12f;
 
 	FDsFocusRingParams Focus;
-	/** Corner radius the focus ring follows; pill for switches, radius-xs for boxes. */
+	/** Corner radius the focus ring follows; the track's for switches, radius-xs for boxes. */
+	float SwitchRadius = 12.0f;
 	float CheckBoxRadius = 4.0f;
 };
 
@@ -70,6 +73,8 @@ struct UMGDESIGNSYSTEM_API FDsRangeSliderStyleParams
 
 	float TrackThickness = 6.0f;
 	float ThumbSize = 18.0f;
+	/** The corner the focus ring follows round a thumb. */
+	float ThumbRadius = 9.0f;
 	float MinWidth = 160.0f;
 
 	FDsFocusRingParams Focus;
@@ -193,6 +198,11 @@ struct UMGDESIGNSYSTEM_API FDsTabsStyleParams
 
 	FDsFocusRingParams Focus;
 	float TabRadius = 6.0f;
+
+	/** The case a tab's and a nav item's label are set in, and the lean of the plate behind the active one. */
+	ETextTransformPolicy LabelCase = ETextTransformPolicy::None;
+	ETextTransformPolicy NavCase = ETextTransformPolicy::None;
+	float PlateSlant = 0.0f;
 };
 
 /**
@@ -241,6 +251,9 @@ struct UMGDESIGNSYSTEM_API FDsStyles
 	/** Circle brush (radius = half of Size). */
 	static FSlateBrush MakeCircleBrush(const FLinearColor& Fill, float Size);
 
+	/** The corner radius of a pill of this height: half of it, by the theme's PillRoundness. */
+	static float GetPillRadius(const UDsTheme& Theme, float Height);
+
 	// ---------- Buttons ----------
 
 	/** By registry name - the extensible path. Unknown names fall back to "primary". */
@@ -261,6 +274,18 @@ struct UMGDESIGNSYSTEM_API FDsStyles
 	// ---------- Text ----------
 
 	static FTextBlockStyle MakeTextStyle(const UDsTheme& Theme, EDsTextRole Role, EDsTextTone Tone);
+
+	/** Capitals or as written: what a type role asks of its text. */
+	static ETextTransformPolicy GetTextCase(const FDsTypeRole& Type);
+
+	/** The hard block behind a role's letters, in Slate units. Zero for a role without one. */
+	static FVector2f GetTextShadowOffset(const UDsTheme& Theme, const FDsTypeRole& Type);
+
+	/** Sets a raw text block as a role: font, capitals and the block behind its letters. Its colour is the caller's. */
+	static void SetTextRole(STextBlock& Block, const UDsTheme& Theme, EDsTextRole Role);
+
+	/** Sets a raw text block as a control's label (UDsTheme::Label), at the size the control asks for. */
+	static void SetLabelStyle(STextBlock& Block, const UDsTheme& Theme, float ControlSize, int32 LetterSpacing = 0);
 	static FLinearColor GetTextToneColor(const UDsTheme& Theme, EDsTextRole Role, EDsTextTone Tone);
 
 	// ---------- Icons ----------

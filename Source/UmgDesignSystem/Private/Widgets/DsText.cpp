@@ -22,8 +22,18 @@ TSharedRef<SWidget> UDsText::RebuildWidget()
 void UDsText::ApplyDsStyle()
 {
 	const UDsTheme& Theme = ThemeBinding.Resolve(this);
+	const FDsTypeRole& Type = Theme.GetTypeRole(Role);
 	SetFont(Theme.MakeFontInfo(Role));
+	SetTextTransformPolicy(bAsWritten ? ETextTransformPolicy::None : FDsStyles::GetTextCase(Type));
 	SetColorAndOpacity(FSlateColor(FDsStyles::GetTextToneColor(Theme, Role, Tone)));
+
+	const bool bWantsShadow = Type.ShadowOffset > 0.0f;
+	if (bWantsShadow || bRoleShadow)
+	{
+		SetShadowOffset(FVector2D(FDsStyles::GetTextShadowOffset(Theme, Type)));
+		SetShadowColorAndOpacity(bWantsShadow ? Theme.TextShadow : FLinearColor::Transparent);
+		bRoleShadow = bWantsShadow;
+	}
 }
 
 void UDsText::HandleThemeChanged()
@@ -55,6 +65,12 @@ void UDsText::SetRole(EDsTextRole InRole)
 void UDsText::SetTone(EDsTextTone InTone)
 {
 	Tone = InTone;
+	ApplyDsStyle();
+}
+
+void UDsText::SetAsWritten(bool bInAsWritten)
+{
+	bAsWritten = bInAsWritten;
 	ApplyDsStyle();
 }
 

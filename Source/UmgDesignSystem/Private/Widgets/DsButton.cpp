@@ -85,6 +85,7 @@ void UDsButton::ApplyDsStyle()
 	MyButton->SetPressScale(bIconOnly ? 0.95f : 0.97f);
 	MyButton->SetPressAnimDuration(Theme.GetMotionFast());
 	MyButton->SetFocusRingParams(FDsStyles::MakeFocusRingParams(Theme), Theme.RadiusMD);
+	MyButton->SetPlateSlant(Theme.Metrics.PlateSlant);
 
 	const float Height = Theme.GetControlHeight(Size);
 	MyBox->SetHeightOverride(Height);
@@ -92,6 +93,7 @@ void UDsButton::ApplyDsStyle()
 
 	MyLabel->SetText(Text);
 	MyLabel->SetFont(FDsStyles::GetButtonFont(Theme, Size));
+	MyLabel->SetTransformPolicy(FDsStyles::GetTextCase(Theme.Label));
 	MyLabel->SetVisibility(Text.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
 
 	if (bHasIcon)

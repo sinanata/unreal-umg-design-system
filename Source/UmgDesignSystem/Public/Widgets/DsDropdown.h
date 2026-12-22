@@ -35,6 +35,13 @@ public:
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 
+	/**
+	 * The closed field's value and each row of the open menu: body-1 of the
+	 * theme in use, its case and slant included. The stock widget sets both in
+	 * a font fixed when it was constructed, and has no case at all.
+	 */
+	virtual TSharedRef<SWidget> HandleGenerateWidget(TSharedPtr<FString> Item) const override;
+
 private:
 	void ApplyDsStyle();
 	void HandleThemeChanged();

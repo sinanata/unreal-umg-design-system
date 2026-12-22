@@ -34,6 +34,10 @@ struct UMGDESIGNSYSTEM_API FDsMetrics
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Controls", meta = (ClampMin = "1"))
 	float ControlHeightLarge = 44.0f;
 
+	/** A title screen's own buttons. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Controls", meta = (ClampMin = "1"))
+	float ControlHeightXLarge = 64.0f;
+
 	/** Glyph size inside a labelled button, and inside a square icon-only button. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Controls", meta = (ClampMin = "1"))
 	float ButtonIconSize = 14.0f;
@@ -64,6 +68,24 @@ struct UMGDESIGNSYSTEM_API FDsMetrics
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Icons", meta = (ClampMin = "1"))
 	float IconXXL = 48.0f;
+
+	// ---------- Plates ----------
+
+	/**
+	 * Degrees the plate behind a button, an active tab or a badge leans
+	 * forward. What is written on it does not move. Zero is an upright box; a
+	 * theme whose type leans gives its plates the same angle.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plates", meta = (ClampMin = "-30", ClampMax = "30"))
+	float PlateSlant = 0.0f;
+
+	/**
+	 * How round a pill is, as a share of half its height: 1 is a pill, 0 a
+	 * square end. Bars, tracks, thumbs, knobs and pill badges follow it, at
+	 * whatever height they are drawn. Things that are circles stay circles.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plates", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float PillRoundness = 1.0f;
 
 	// ---------- Text inputs ----------
 

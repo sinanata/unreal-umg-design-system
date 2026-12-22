@@ -129,7 +129,7 @@ void UDsItemSlot::ApplyDsStyle()
 	MyCountChip->SetPadding(FMargin(Theme.GetSpace(EDsSpace::S1), 0.0f));
 	MyCountChip->SetVisibility(bShowCount ? EVisibility::Visible : EVisibility::Collapsed);
 	MyCountText->SetText(FText::AsNumber(Count));
-	MyCountText->SetFont(Theme.MakeFontInfo(Theme.Caption.Size, EDsFontWeight::Bold));
+	FDsStyles::SetLabelStyle(*MyCountText, Theme, Theme.Caption.Size);
 	MyCountText->SetColorAndOpacity(FSlateColor(Theme.TextPrimary));
 
 	// Rarity and count are colour and a corner glyph; a screen reader gets them
