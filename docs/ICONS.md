@@ -2,7 +2,7 @@
 
 ## How they work
 
-The 213 SVGs under `Resources/Icons/` are **files, not assets**. `UDsIconLibrary::MakeIconBrush` builds an `FSlateBrush` with `ESlateBrushImageType::Vector` pointing at the file, and Slate's vector-graphics cache rasterizes it per requested size and per DPI scale (`FSlateSVGRasterizer`, nanosvg under the hood). Results:
+The 216 SVGs under `Resources/Icons/` are **files, not assets**. `UDsIconLibrary::MakeIconBrush` builds an `FSlateBrush` with `ESlateBrushImageType::Vector` pointing at the file, and Slate's vector-graphics cache rasterizes it per requested size and per DPI scale (`FSlateSVGRasterizer`, nanosvg under the hood). Results:
 
 - A 12px chevron and a 48px trophy come from the same file, both crisp.
 - UI scale / DPI changes re-rasterize automatically.
@@ -33,6 +33,7 @@ Besides the interface glyphs (arrows, chevrons, check, close, search, settings, 
 | The body | `walk` `run` `crouch` `jump` `swim` `dodge` `fallen` `fist` `boot` `heart` `bubbles` `air_tank` `blood` |
 | Vehicles | `car` `taxi` `truck` `motorbike` `boat` `helicopter` `plane` `skates` `steering_wheel` `brake` `headlights` `gauge` `landing_gear` `ladder` |
 | Weapons and kit | `pistol` `rifle` `knife` `bullet` `magazine` `bomb` `syringe` `pill` `bandage` `screwdriver` `parachute` |
+| Furniture | `bed` `table` `drawers` |
 | Places and work | `medic` `glass` `dumbbell` `camera` `hanger` `shower` `lift` `stairs` `window` `bars` `planks` `pizza` `tray` `broom` `recycle` `briefcase` `cash` |
 | Arranging and counting | `move` `arrows_h` `arrows_v` `grid` `refresh` `dot` |
 | Keys and buttons | `mouse` `mouse_left` `mouse_right` `mouse_wheel` `mouse_move` `key_shift` `key_space` `key_enter` `key_tab` |

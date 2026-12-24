@@ -18,6 +18,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   tab and a badge (`SDsPlate`), and its focus ring; `Metrics.PillRoundness` says how
   round a pill is, from a pill to a square end.
 - **`EDsControlSize::XLarge`** - 64 px with an H1 label, for a title screen.
+- **`bed`, `table`, `drawers` - furniture by kind.** For the aisles of a shop, the
+  tabs of a storage screen or the shelf of a room planner. The bed and the table top
+  are solid, the chest of drawers is an outline like `safe`, and each is told apart
+  from `seat`, `safe` and `window` at 16 px.
 - **`blood` - bleeding.** A drop and a second one falling: what a body loses, apart from
   `droplet`, which is water. Solid, and fills as a meter like `heart`.
 - **`UDsIconMeter` - an icon that fills.** The glyph is drawn whole and dim, and
@@ -52,9 +56,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   read from how an icon moves. Every one of them stops under reduced motion.
 - **Eighty-seven icons** for what a game says without words: using the world,
   locks and the law, the body, vehicles, weapons and kit, places and work, keys
-  and mouse buttons. The set is 212. `ear` (something was heard), `siren_off` (a
-  chase called off: the dome hollow, the slash across it -- a slash over a solid
-  glyph is lost in it) and `home_occupied` (somebody is at home) are the last three.
+  and mouse buttons. `ear` (something was heard), `siren_off` (a chase called off:
+  the dome hollow, the slash across it -- a slash over a solid glyph is lost in it)
+  and `home_occupied` (somebody is at home) are the last three of them. With `blood`
+  and the furniture above, the set is 216.
 - `DsMotion` (public): the fill rectangle, the damped follow and the edge clamp as
   pure functions, with tests that state them as numbers.
 - `FDsMetrics` gained the meter, ring, pip and glass tokens.

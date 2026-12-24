@@ -4,7 +4,7 @@
 	"VersionName": "0.1.2",
 	"EngineVersion": "5.8.0",
 	"FriendlyName": "UMG Design System",
-	"Description": "A drop-in design system for UMG: design tokens with inheritance, themed C++ widgets (buttons, toggles, sliders, cards, badges, text roles, modals, toasts, lists, meters), 209 vector icons, focus and accessibility support, and live theming. No content assets required - enable the plugin and drop widgets in the designer.",
+	"Description": "A drop-in design system for UMG: design tokens with inheritance, themed C++ widgets (buttons, toggles, sliders, cards, badges, text roles, modals, toasts, lists, meters), 216 vector icons, focus and accessibility support, and live theming. No content assets required - enable the plugin and drop widgets in the designer.",
 	"Category": "User Interface",
 	"CreatedBy": "Sinan Ata",
 	"CreatedByURL": "https://github.com/sinanata",

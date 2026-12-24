@@ -2,7 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: The gallery, live in your own project
     url: https://github.com/sinanata/unreal-umg-design-system#the-gallery
-    about: Every widget in every variant, plus all 120 icons and the palette shelf. Press Play and type Ds.Gallery at the console before filing.
+    about: Every widget in every variant, plus all 216 icons and the palette shelf. Press Play and type Ds.Gallery at the console before filing.
   - name: Widget and token reference
     url: https://github.com/sinanata/unreal-umg-design-system/blob/main/docs/WIDGETS.md
     about: Per-widget properties, variants, and sizes. Tokens and theming live in docs/THEMING.md.
